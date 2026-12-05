@@ -1,0 +1,286 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>한다솥 경주점 관리</title>
+<link rel="manifest" href="admin.webmanifest">
+<meta name="theme-color" content="#3B2A20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="한다솥 관리">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/admin-apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/admin-192.png">
+<style>.wrap{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:calc(32px + env(safe-area-inset-bottom))}</style>
+<script>
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbwwgpc87Lo6oVZkRpbX4N-16GcszBXR5jFgYRejQOiG2AAEyucEltR1vKKDvf5UUuMQ/exec';
+  var NAMES=['getInit','clock','consent','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet'];
+  function Runner(s,f){this._s=s;this._f=f;}
+  Runner.prototype.withSuccessHandler=function(s){return new Runner(s,this._f);};
+  Runner.prototype.withFailureHandler=function(f){return new Runner(this._s,f);};
+  NAMES.forEach(function(n){
+    Runner.prototype[n]=function(){
+      var args=Array.prototype.slice.call(arguments), s=this._s, f=this._f;
+      fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:n,args:args}),redirect:'follow'})
+        .then(function(r){return r.json();})
+        .then(function(j){ if(j.err){ if(f) f(new Error(j.err)); } else if(s) s(j.r); })
+        .catch(function(){ if(f) f(new Error('인터넷 연결을 확인하고 다시 시도해 주세요.')); });
+    };
+  });
+  window.google={script:{run:new Runner(null,null)}};
+})();
+</script><style>
+*{box-sizing:border-box}
+body{margin:0;background:#FBF8F3;color:#1d1b19;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:440px;margin:0 auto;padding:22px 20px 32px;min-height:100vh;display:flex;flex-direction:column}
+.brand{font-size:13px;color:#B4501E;font-weight:700}
+.ttl{font-size:20px;font-weight:700;margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;margin-top:14px;align-self:flex-start}
+.chip i{width:8px;height:8px;border-radius:50%;display:block}
+.ok{background:#E7F4EC;color:#1E7A46}.ok i{background:#22A45D}
+.bad{background:#FCE9E7;color:#B42318}.bad i{background:#E5484D}
+.wait{background:#F1EEEA;color:#6f675f}.wait i{background:#b9b1a7}
+.field{margin-top:16px}
+.flabel{font-size:12px;color:#8a837b;margin-bottom:6px}
+select,input[type=password],input[type=text],input[type=date],input[type=time],input[type=number],input[type=tel]{width:100%;background:#fff;border:1px solid #E8E1D8;border-radius:12px;padding:13px 12px;font-size:17px;font-weight:600;color:#1d1b19;font-family:inherit;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{outline:none;border-color:#B4501E}
+.btn{display:block;width:100%;border:0;border-radius:16px;text-align:center;font-weight:700;font-size:17px;padding:17px 0;margin-top:10px;font-family:inherit;cursor:pointer}
+.pri{background:#B4501E;color:#fff}
+.out{border:1.5px solid #B4501E;color:#B4501E;background:#fff}
+.btn:disabled{background:#E8E1D8;color:#a69e95;border-color:#E8E1D8}
+.link{background:none;border:0;color:#8a837b;font-size:13px;text-decoration:underline;margin-top:14px;font-family:inherit;cursor:pointer}
+.msg{font-size:13px;margin-top:14px;min-height:18px;line-height:1.5;color:#5f5850}
+.msg.err{color:#B42318}
+.card{background:#fff;border:1px solid #EFE8DF;border-radius:14px;padding:12px 14px;margin-top:12px}
+.row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;font-variant-numeric:tabular-nums}
+.row .k{color:#8a837b}.row .v{font-weight:600}
+.hide{display:none!important}
+.spacer{flex:1;min-height:16px}
+.small{font-size:12px;color:#8a837b;line-height:1.5}
+
+.wrap{max-width:720px}
+.tabs{display:flex;gap:4px;background:#F1EEEA;border-radius:999px;padding:4px;margin-top:16px}
+.tab{flex:1;border:0;background:transparent;padding:9px 0;border-radius:999px;font-size:14px;font-weight:600;color:#8a837b;font-family:inherit;cursor:pointer}
+.tab.on{background:#fff;color:#1d1b19}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.st{background:#fff;border:1px solid #EFE8DF;border-radius:12px;padding:12px}
+.st .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.st .l{font-size:12px;color:#8a837b}
+.emp{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F0EAE2;font-size:15px}
+.emp:last-child{border:0}
+.emp .nm{font-weight:600}.emp .tm{font-size:12px;color:#8a837b;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:600;padding:4px 8px;border-radius:7px;white-space:nowrap}
+.t-g{background:#E7F4EC;color:#1E7A46}.t-o{background:#FFF1E0;color:#B25E09}.t-n{background:#F1EEEA;color:#6f675f}.t-r{background:#FCE9E7;color:#B42318}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:12px;color:#8a837b;font-weight:500;padding:8px 4px;border-bottom:1px solid #EFE8DF}
+td{padding:10px 4px;border-bottom:1px solid #F4EFE8}
+td.r,th.r{text-align:right}
+tr.sum td{font-weight:700;border:0}
+.mon{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:17px;font-weight:700}
+.mon button{border:0;background:#fff;border:1px solid #EFE8DF;border-radius:10px;width:40px;height:36px;font-size:18px;color:#5f5850;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec{font-size:13px;color:#8a837b;margin-top:22px;font-weight:600}
+a{color:#B4501E}
+</style></head><body>
+<div class="wrap" id="login">
+  <div class="brand">한다솥 경주점 · 관리자</div>
+  <div class="ttl">사장님 화면</div>
+  <div class="field"><div class="flabel">관리자 비밀번호</div><input id="pw" type="password" autocomplete="current-password"></div>
+  <div class="msg" id="lmsg"></div>
+  <button class="btn pri" id="bLogin">들어가기</button>
+</div>
+<div class="wrap hide" id="app">
+  <div class="brand" id="aStore">한다솥 경주점 · 관리자</div>
+  <div class="tabs">
+    <button class="tab on" data-t="today">오늘</button><button class="tab" data-t="month">월별</button><button class="tab" data-t="log">기록</button><button class="tab" data-t="set">설정</button>
+  </div>
+  <div class="msg" id="amsg"></div>
+
+  <div id="p-today">
+    <div class="ttl" style="margin-top:6px">오늘 근무 현황</div>
+    <div class="small" id="todayLbl"></div>
+    <div class="stats"><div class="st"><div class="n" id="sWork">0</div><div class="l">근무 중</div></div><div class="st"><div class="n" id="sOff">0</div><div class="l">퇴근</div></div><div class="st"><div class="n" id="sNone" style="color:#B42318">0</div><div class="l">미출근</div></div></div>
+    <div class="card" style="padding:2px 14px" id="todayList"></div>
+    <button class="link" id="bRefresh">새로고침</button>
+  </div>
+
+  <div id="p-month" class="hide">
+    <div class="mon"><button id="mPrev">‹</button><span id="mLbl"></span><button id="mNext">›</button></div>
+    <div class="card"><table id="sumTbl"></table></div>
+    <div class="small" style="margin-top:8px" id="payNote"></div>
+    <button class="btn pri" id="bXlsx">엑셀로 내려받기</button>
+    <button class="btn out" id="bSheet">구글 시트에 정산표 만들기</button>
+    <div class="sec">일별 상세</div>
+    <div class="card"><table id="dayTbl"></table></div>
+  </div>
+
+  <div id="p-log" class="hide">
+    <div class="sec">빠진 기록 추가</div>
+    <div class="card">
+      <div class="grid2">
+        <div><div class="flabel">이름</div><select id="rName"></select></div>
+        <div><div class="flabel">구분</div><select id="rType"><option>출근</option><option>퇴근</option></select></div>
+        <div><div class="flabel">날짜</div><input type="date" id="rDate"></div>
+        <div><div class="flabel">시간</div><input type="time" id="rTime"></div>
+      </div>
+      <button class="btn pri" id="bAdd">기록 추가</button>
+      <div class="small" style="margin-top:8px">잘못 찍힌 기록 삭제나 시간 수정은 <a id="sheetLink" target="_blank">구글 시트</a>의 출퇴근기록 탭에서 직접 고치면 돼요.</div>
+    </div>
+    <div class="sec">최근 기록</div>
+    <div class="card"><table id="recTbl"></table></div>
+  </div>
+
+  <div id="p-set" class="hide">
+    <div class="sec">매장 위치</div>
+    <div class="card">
+      <div class="row"><span class="k">위도, 경도</span><span class="v" id="locTxt"></span></div>
+      <div class="small" style="margin-top:6px">매장 안에서 아래 버튼을 누르면 지금 휴대폰 위치가 매장 위치로 저장돼요. GPS가 정확해지도록 10초쯤 기다렸다가 눌러주세요.</div>
+      <div class="small" id="myLoc" style="margin-top:6px"></div>
+      <button class="btn out" id="bLoc">지금 내 위치를 매장 위치로 설정</button>
+    </div>
+    <div class="sec">허용 반경</div>
+    <div class="card">
+      <div class="grid2"><input type="number" id="radius" min="20" max="1000"><button class="btn pri" id="bRadius" style="margin-top:0">반경 저장</button></div>
+      <div class="small" style="margin-top:6px">실내에서는 GPS가 수십 m 어긋날 수 있어서 100m 안팎을 추천해요.</div>
+    </div>
+    <div class="sec">위치정보 동의 현황</div>
+    <div class="card" style="padding:2px 14px" id="consentList"></div>
+    <div class="small" style="margin-top:6px">직원이 처음 앱을 열 때 동의하면 자동으로 기록돼요. 전체 이력은 구글 시트의 동의기록 탭에 남아요. 철회 요청이 오면 직원 탭의 위치정보 동의(H) 칸을 지우면 돼요.</div>
+    <div class="sec">직원 · 비밀번호</div>
+    <div class="card small">직원 추가, PIN 변경, 퇴사 처리(사용 칸에 X), 관리자 비밀번호 변경은 <a id="sheetLink2" target="_blank">구글 시트</a>의 직원 / 설정 탭에서 하면 돼요. 바꾸면 바로 반영돼요.</div>
+    <button class="link" id="bLogout">로그아웃</button>
+  </div>
+</div>
+<script>
+var PW = '', D = null, YM = '', MYPOS = null;
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function won(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+function hm(m) { return Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + (m % 60); }
+function msg(t, err) { $('amsg').textContent = t || ''; $('amsg').className = 'msg' + (err ? ' err' : ''); }
+function run(fn, args, ok) {
+  var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) {
+    var m = e && e.message ? e.message : String(e);
+    if (m.indexOf('비밀번호') >= 0) { logout(); $('lmsg').textContent = m; $('lmsg').className = 'msg err'; } else msg(m, true);
+  });
+  r[fn].apply(r, args);
+}
+function login() {
+  PW = $('pw').value.trim();
+  $('lmsg').textContent = '확인 중...'; $('lmsg').className = 'msg';
+  google.script.run.withSuccessHandler(function () { try { sessionStorage.setItem('hds_pw', PW); } catch (e) {} $('login').className = 'wrap hide'; $('app').className = 'wrap'; load(); })
+    .withFailureHandler(function (e) { $('lmsg').textContent = e && e.message ? e.message : String(e); $('lmsg').className = 'msg err'; }).adminLogin(PW);
+}
+function logout() { PW = ''; try { sessionStorage.removeItem('hds_pw'); } catch (e) {} $('app').className = 'wrap hide'; $('login').className = 'wrap'; }
+function load() { msg('불러오는 중...'); run('adminData', [PW, YM], function (d) { D = d; YM = d.ym; msg(''); render(); }); }
+function tagCls(s) { return s === '근무 중' ? 't-g' : s === '퇴근' ? 't-n' : s === '미출근' ? 't-r' : 't-o'; }
+function render() {
+  var d = D;
+  $('aStore').textContent = d.store + ' · 관리자';
+  var t = new Date(d.today + 'T00:00:00');
+  $('todayLbl').textContent = (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + ['일', '월', '화', '수', '목', '금', '토'][t.getDay()] + '요일';
+  var c = { '근무 중': 0, '퇴근': 0, '미출근': 0 };
+  $('todayList').innerHTML = d.todayList.map(function (e) {
+    if (c[e.status] !== undefined) c[e.status]++;
+    var tm = e.in ? (e.in + (e.out ? ' - ' + e.out : ' 출근')) : '아직 기록 없음';
+    return '<div class="emp"><div><div class="nm">' + esc(e.name) + '</div><div class="tm">' + esc(tm) + '</div></div><span class="tag ' + tagCls(e.status) + '">' + esc(e.status) + '</span></div>';
+  }).join('') || '<div class="emp">직원이 없어요</div>';
+  $('sWork').textContent = c['근무 중']; $('sOff').textContent = c['퇴근']; $('sNone').textContent = c['미출근'];
+
+  $('mLbl').textContent = d.ym.slice(0, 4) + '년 ' + Number(d.ym.slice(5)) + '월';
+  var tm = 0, tp = 0, td = 0;
+  $('sumTbl').innerHTML = '<tr><th>이름</th><th class="r">일수</th><th class="r">시간</th><th class="r">예상 급여</th></tr>' + d.sum.map(function (s) {
+    tm += s.min; tp += s.pay; td += s.days;
+    return '<tr><td>' + esc(s.name) + (s.issues ? ' <span class="tag t-o">확인 ' + s.issues + '</span>' : '') + '</td><td class="r">' + s.days + '</td><td class="r">' + hm(s.min) + '</td><td class="r">' + won(s.pay) + '</td></tr>';
+  }).join('') + '<tr class="sum"><td>합계</td><td class="r">' + td + '</td><td class="r">' + hm(tm) + '</td><td class="r">' + won(tp) + '</td></tr>';
+  $('payNote').textContent = '직원 탭의 시급 기준' + (d.payUnit > 0 ? ' · 하루 급여 ' + won(d.payUnit) + '원 단위 내림' : '') + ' · 주휴수당 미포함';
+  $('dayTbl').innerHTML = '<tr><th>날짜</th><th>이름</th><th>출퇴근</th><th class="r">시간</th><th class="r">급여</th></tr>' + (d.days.slice().reverse().map(function (x) {
+    return '<tr><td>' + x.date.slice(5).replace('-', '/') + '</td><td>' + esc(x.name) + '</td><td>' + (x.in || '?') + ' - ' + (x.out || '?') + (x.flag ? ' <span class="tag ' + (x.flag === '근무 중' ? 't-g' : 't-o') + '">' + esc(x.flag) + '</span>' : '') + '</td><td class="r">' + (x.min ? hm(x.min) : '') + '</td><td class="r">' + (x.pay ? won(x.pay) : '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="small">이 달 기록이 없어요</td></tr>');
+
+  var sel = $('rName'), keep = sel.value;
+  sel.innerHTML = d.names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+  if (keep) sel.value = keep;
+  if (!$('rDate').value) $('rDate').value = d.today;
+  $('recTbl').innerHTML = '<tr><th>날짜</th><th>시간</th><th>이름</th><th>구분</th><th>비고</th></tr>' + (d.recent.map(function (l) {
+    return '<tr><td>' + l.date + '</td><td>' + l.time + '</td><td>' + esc(l.name) + '</td><td>' + l.type + '</td><td class="small">' + esc(l.note) + '</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="small">아직 기록이 없어요</td></tr>');
+  $('sheetLink').href = d.sheetUrl; $('sheetLink2').href = d.sheetUrl;
+  $('locTxt').textContent = Number(d.lat).toFixed(6) + ', ' + Number(d.lng).toFixed(6);
+  $('consentList').innerHTML = (d.consents || []).map(function (x) {
+    return '<div class="emp"><div><div class="nm">' + esc(x.name) + '</div><div class="tm">' + (x.when ? esc(x.when) + ' 동의' : '아직 동의하지 않음') + '</div></div><span class="tag ' + (x.when ? 't-g' : 't-r') + '">' + (x.when ? '동의' : '미동의') + '</span></div>';
+  }).join('');
+  $('radius').value = d.radius;
+}
+function shiftMonth(n) { var y = Number(YM.slice(0, 4)), m = Number(YM.slice(5)) + n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } YM = y + '-' + (m < 10 ? '0' : '') + m; load(); }
+Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+  b.onclick = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) { x.className = 'tab' + (x === b ? ' on' : ''); });
+    ['today', 'month', 'log', 'set'].forEach(function (k) { $('p-' + k).className = k === b.getAttribute('data-t') ? '' : 'hide'; });
+    if (b.getAttribute('data-t') === 'set' && navigator.geolocation && !MYPOS) {
+      navigator.geolocation.watchPosition(function (p) { MYPOS = p.coords; $('myLoc').textContent = '지금 내 위치: ' + p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6) + ' (오차 약 ' + Math.round(p.coords.accuracy) + 'm)'; }, function (e) { $('myLoc').textContent = '위치를 가져오지 못했어요. 위치 권한을 허용해 주세요.'; }, { enableHighAccuracy: true });
+    }
+  };
+});
+$('bLogin').onclick = login;
+$('pw').onkeydown = function (e) { if (e.key === 'Enter') login(); };
+$('bRefresh').onclick = load;
+$('bLogout').onclick = logout;
+$('mPrev').onclick = function () { shiftMonth(-1); };
+$('mNext').onclick = function () { shiftMonth(1); };
+$('bXlsx').onclick = function () { msg('엑셀 파일 만드는 중...'); run('adminMonthSheet', [PW, YM], function (r) { msg('다운로드를 시작해요. 안 열리면 구글 시트에서 정산 탭을 확인하세요.'); window.open(r.xlsx, '_blank'); }); };
+$('bSheet').onclick = function () { msg('정산표 만드는 중...'); run('adminMonthSheet', [PW, YM], function (r) { msg('구글 시트에 정산_' + YM + ' 탭을 만들었어요.'); window.open(r.url, '_blank'); }); };
+$('bAdd').onclick = function () {
+  var n = $('rName').value, ty = $('rType').value, dt = $('rDate').value, tm = $('rTime').value;
+  if (!n || !dt || !tm) { msg('이름, 날짜, 시간을 모두 넣어주세요.', true); return; }
+  run('adminAddRecord', [PW, n, dt, tm, ty], function () { msg(n + ' ' + dt + ' ' + tm + ' ' + ty + ' 기록을 추가했어요.'); load(); });
+};
+$('bLoc').onclick = function () {
+  if (!MYPOS) { msg('아직 내 위치를 못 가져왔어요. 잠시 후 다시 눌러주세요.', true); return; }
+  if (!confirm('지금 위치(오차 약 ' + Math.round(MYPOS.accuracy) + 'm)를 매장 위치로 저장할까요?')) return;
+  run('adminSetLocation', [PW, MYPOS.latitude, MYPOS.longitude], function () { msg('매장 위치를 저장했어요.'); load(); });
+};
+$('bRadius').onclick = function () { run('adminSetRadius', [PW, $('radius').value], function () { msg('반경을 저장했어요.'); load(); }); };
+try { var saved = sessionStorage.getItem('hds_pw'); if (saved) { $('pw').value = saved; login(); } } catch (e) {}
+</script><style>
+.inst{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid #EFE8DF;box-shadow:0 -8px 24px rgba(0,0,0,.08);padding:18px 20px calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;max-width:480px;margin:0 auto}
+.inst h3{margin:0;font-size:17px}
+.inst p{margin:8px 0 0;font-size:14px;color:#5f5850;line-height:1.6}
+.inst ol{margin:10px 0 0;padding-left:20px;font-size:15px;line-height:2}
+.inst .r2{display:flex;gap:8px;margin-top:14px}
+.inst .r2 .btn{flex:1;margin:0;padding:14px 0;font-size:15px}
+.ico{display:inline-block;vertical-align:-3px}
+</style>
+<div id="inst" class="inst hide"><h3 id="instT"></h3><div id="instB"></div><div class="r2"><button class="btn out" id="instLater">나중에</button><button class="btn pri hide" id="instGo">앱 설치</button></div></div>
+<script>
+(function(){
+  var APP='한다솥 관리';
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+  var ua=navigator.userAgent||'';
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if(standalone) return;
+  if(/KAKAOTALK/i.test(ua)){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href); return; }
+  var isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var inApp=/NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  function el(id){return document.getElementById(id);}
+  function show(t,b){ el('instT').textContent=t; el('instB').innerHTML=b; el('inst').className='inst'; }
+  function hide(){ el('inst').className='inst hide'; }
+  var later=0; try{ later=Number(localStorage.getItem('hds_inst_later')||0); }catch(e){}
+  var snoozed=(Date.now()-later)<3*86400000;
+  el('instLater').onclick=function(){ try{ localStorage.setItem('hds_inst_later',String(Date.now())); }catch(e){} hide(); };
+  var SHARE='<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
+  if(isIOS){
+    if(snoozed) return;
+    var safari=/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK|Instagram|FBAN|Line\//i.test(ua);
+    if(safari) show(APP+' 앱 설치하기','<ol><li>화면 아래 '+SHARE+' <b>공유</b> 버튼을 눌러요</li><li>메뉴를 아래로 내려 <b>홈 화면에 추가</b>를 눌러요</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol>');
+    else if(inApp) show('Safari에서 열어주세요','<p>이 화면에서는 설치가 안 돼요. 메뉴(⋯)에서 <b>Safari로 열기</b>를 눌러주세요.</p>');
+    else show(APP+' 앱 설치하기','<ol><li>주소창 옆 '+SHARE+' <b>공유</b> 버튼을 눌러요</li><li><b>홈 화면에 추가</b>를 눌러요</li></ol><p>잘 안 되면 Safari로 열어서 설치해 주세요.</p>');
+  } else {
+    var deferred=null;
+    window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; if(snoozed) return; show(APP+' 앱 설치하기','<p>홈 화면에 설치하면 아이콘을 눌러 바로 열 수 있어요.</p>'); el('instGo').className='btn pri'; });
+    el('instGo').onclick=function(){ if(!deferred) return; deferred.prompt(); deferred.userChoice.then(function(){ deferred=null; hide(); }); };
+    window.addEventListener('appinstalled',hide);
+    setTimeout(function(){ if(!deferred && !snoozed && /Android/i.test(ua)) show(APP+' 앱 설치하기','<ol><li>오른쪽 위 <b>⋮</b> 메뉴를 눌러요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요</li></ol>'); }, 3500);
+  }
+})();
+</script>
+</body></html>

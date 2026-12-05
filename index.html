@@ -1,0 +1,321 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>한다솥 경주점 출퇴근</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#B4501E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="한다솥 출퇴근">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>.wrap{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:calc(32px + env(safe-area-inset-bottom))}</style>
+<script>
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbwwgpc87Lo6oVZkRpbX4N-16GcszBXR5jFgYRejQOiG2AAEyucEltR1vKKDvf5UUuMQ/exec';
+  var NAMES=['getInit','clock','consent','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet'];
+  function Runner(s,f){this._s=s;this._f=f;}
+  Runner.prototype.withSuccessHandler=function(s){return new Runner(s,this._f);};
+  Runner.prototype.withFailureHandler=function(f){return new Runner(this._s,f);};
+  NAMES.forEach(function(n){
+    Runner.prototype[n]=function(){
+      var args=Array.prototype.slice.call(arguments), s=this._s, f=this._f;
+      fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:n,args:args}),redirect:'follow'})
+        .then(function(r){return r.json();})
+        .then(function(j){ if(j.err){ if(f) f(new Error(j.err)); } else if(s) s(j.r); })
+        .catch(function(){ if(f) f(new Error('인터넷 연결을 확인하고 다시 시도해 주세요.')); });
+    };
+  });
+  window.google={script:{run:new Runner(null,null)}};
+})();
+</script><style>
+*{box-sizing:border-box}
+body{margin:0;background:#FBF8F3;color:#1d1b19;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:440px;margin:0 auto;padding:22px 20px 32px;min-height:100vh;display:flex;flex-direction:column}
+.brand{font-size:13px;color:#B4501E;font-weight:700}
+.ttl{font-size:20px;font-weight:700;margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;margin-top:14px;align-self:flex-start}
+.chip i{width:8px;height:8px;border-radius:50%;display:block}
+.ok{background:#E7F4EC;color:#1E7A46}.ok i{background:#22A45D}
+.bad{background:#FCE9E7;color:#B42318}.bad i{background:#E5484D}
+.wait{background:#F1EEEA;color:#6f675f}.wait i{background:#b9b1a7}
+.field{margin-top:16px}
+.flabel{font-size:12px;color:#8a837b;margin-bottom:6px}
+select,input[type=password],input[type=text],input[type=date],input[type=time],input[type=number],input[type=tel]{width:100%;background:#fff;border:1px solid #E8E1D8;border-radius:12px;padding:13px 12px;font-size:17px;font-weight:600;color:#1d1b19;font-family:inherit;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{outline:none;border-color:#B4501E}
+.btn{display:block;width:100%;border:0;border-radius:16px;text-align:center;font-weight:700;font-size:17px;padding:17px 0;margin-top:10px;font-family:inherit;cursor:pointer}
+.pri{background:#B4501E;color:#fff}
+.out{border:1.5px solid #B4501E;color:#B4501E;background:#fff}
+.btn:disabled{background:#E8E1D8;color:#a69e95;border-color:#E8E1D8}
+.link{background:none;border:0;color:#8a837b;font-size:13px;text-decoration:underline;margin-top:14px;font-family:inherit;cursor:pointer}
+.msg{font-size:13px;margin-top:14px;min-height:18px;line-height:1.5;color:#5f5850}
+.msg.err{color:#B42318}
+.card{background:#fff;border:1px solid #EFE8DF;border-radius:14px;padding:12px 14px;margin-top:12px}
+.row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;font-variant-numeric:tabular-nums}
+.row .k{color:#8a837b}.row .v{font-weight:600}
+.hide{display:none!important}
+.spacer{flex:1;min-height:16px}
+.small{font-size:12px;color:#8a837b;line-height:1.5}
+
+.clock{font-size:52px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:18px;line-height:1}
+.date{font-size:14px;color:#8a837b;margin-top:6px}
+.remember{display:flex;align-items:center;gap:8px;font-size:13px;color:#5f5850;margin-top:12px}
+.remember input{width:18px;height:18px;accent-color:#B4501E}
+.done{width:76px;height:76px;border-radius:50%;background:#E7F4EC;display:flex;align-items:center;justify-content:center;margin:40px auto 0}
+.done.warn{background:#FFF1E0}
+.big{text-align:center;font-size:26px;font-weight:700;margin-top:14px}
+.sub{text-align:center;font-size:14px;color:#8a837b;margin-top:6px}
+.note{background:#FFF1E0;color:#8a4b06;font-size:12px;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.5}
+.terms{background:#fff;border:1px solid #EFE8DF;border-radius:14px;padding:4px 14px;margin-top:14px;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.terms dl{margin:0}
+.terms dt{font-size:13px;font-weight:700;margin-top:12px}
+.terms dd{margin:4px 0 12px;font-size:13px;line-height:1.6;color:#5f5850;padding-bottom:10px;border-bottom:1px solid #F4EFE8}
+.terms dd:last-child{border:0}
+.lead{font-size:14px;line-height:1.6;color:#5f5850;margin-top:10px}
+.agree{display:flex;align-items:flex-start;gap:10px;font-size:14px;font-weight:600;margin-top:16px;line-height:1.5}
+.agree input{width:22px;height:22px;flex:none;accent-color:#B4501E;margin-top:1px}
+</style></head><body>
+<div class="wrap" id="main">
+  <div class="brand" id="store">한다솥 경주점</div>
+  <div class="ttl">출퇴근 기록</div>
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+  <div class="chip wait" id="gps"><i></i><span id="gpsTxt">위치 확인 중...</span></div>
+  <div class="field"><div class="flabel">이름</div><select id="name"><option value="">불러오는 중...</option></select></div>
+  <div class="field"><div class="flabel">PIN 4자리</div><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="●●●●"></div>
+  <label class="remember"><input type="checkbox" id="remember" checked> 이 휴대폰에서 이름과 PIN 기억하기</label>
+  <div class="msg" id="msg"></div>
+  <div class="spacer"></div>
+  <button class="btn pri" id="bIn" disabled>출근하기</button>
+  <button class="btn out" id="bOut" disabled>퇴근하기</button>
+  <button class="link" id="bRetry">위치 다시 확인</button>
+</div>
+<div class="wrap hide" id="donePage">
+  <div class="brand" id="store2">한다솥 경주점</div>
+  <div class="done" id="doneIcon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#22A45D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <div class="big" id="dTitle">출근 완료</div>
+  <div class="sub" id="dSub"></div>
+  <div class="card">
+    <div class="row"><span class="k">오늘 출근</span><span class="v" id="dIn">-</span></div>
+    <div class="row"><span class="k">오늘 퇴근</span><span class="v" id="dOut">-</span></div>
+  </div>
+  <div class="card">
+    <div class="row"><span class="k" id="dMonLbl">이번 달 근무일</span><span class="v" id="dDays">-</span></div>
+    <div class="row"><span class="k" id="dMonLbl2">이번 달 근무시간</span><span class="v" id="dMin">-</span></div>
+  </div>
+  <div class="note hide" id="dNote"></div>
+  <div class="spacer"></div>
+  <button class="btn pri" id="bOk">확인</button>
+</div>
+<div class="wrap hide" id="consentPage">
+  <div class="brand" id="store3">한다솥 경주점</div>
+  <div class="ttl">처음 사용 안내</div>
+  <div class="lead">출퇴근을 기록하려면 처음 한 번 <b>개인정보(위치정보) 수집·이용 동의</b>가 필요해요. 동의하기 전에는 위치를 읽지 않아요.</div>
+  <div class="terms"><dl>
+    <dt>수집·이용 목적</dt><dd>출퇴근 시각 기록, 매장 안에서 출퇴근했는지 확인, 근로시간 및 급여 계산, 근무기록 보관</dd>
+    <dt>수집 항목</dt><dd>이름, 출근·퇴근 시각, [출근하기]·[퇴근하기]를 누른 순간의 위치(위도·경도, 위치 오차)와 매장까지의 거리, 사용한 휴대폰을 구별하는 임의의 기기 번호</dd>
+    <dt>위치를 확인하는 방법</dt><dd>출퇴근 화면이 열려 있는 동안 매장 반경 안인지 확인하기 위해 휴대폰의 위치를 읽습니다. 이 중 저장되는 것은 [출근하기]·[퇴근하기]를 누른 순간의 위치뿐입니다. 화면을 닫으면 위치를 읽지 않으며, 이동 경로를 추적하거나 저장하지 않습니다.</dd>
+    <dt>보유·이용 기간</dt><dd>근로기준법에 따른 근로관계 서류 보존기간인 3년 동안 보관하고, 이후 지체 없이 삭제합니다.</dd>
+    <dt>저장 장소와 열람자</dt><dd>매장 대표가 관리하는 구글(Google) 계정의 구글 시트(클라우드)에 저장되며, 구글 서버는 국외에 있을 수 있습니다. 매장 대표와 대표가 지정한 관리자만 열람하고, 법령에 근거가 있는 경우를 제외하고 제3자에게 제공하지 않습니다.</dd>
+    <dt>동의 거부·철회</dt><dd>동의하지 않을 수 있으며, 동의하지 않거나 나중에 철회해도 근무상 불이익은 없습니다. 이 경우 종이 출근부 등 다른 방법으로 출퇴근을 기록합니다. 철회는 언제든 매장 대표에게 요청할 수 있고, 철회하면 이후 위치정보를 수집하지 않습니다. 이미 기록된 근로시간 자료는 법정 보존기간 동안 보관합니다.</dd>
+  </dl></div>
+  <div class="field"><div class="flabel">이름</div><select id="cName"><option value="">이름을 선택하세요</option></select></div>
+  <div class="field"><div class="flabel">PIN 4자리 (본인 확인)</div><input id="cPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="●●●●"></div>
+  <label class="agree"><input type="checkbox" id="cAgree"> 위 내용을 읽고 이해했으며, 개인정보(위치정보 포함) 수집·이용에 동의합니다.</label>
+  <div class="msg" id="cMsg"></div>
+  <div class="spacer"></div>
+  <button class="btn pri" id="bAgree">동의하고 시작하기</button>
+  <button class="btn out" id="bDisagree">동의하지 않아요</button>
+</div>
+<script>
+var S = { lat: null, lng: null, radius: 100, pos: null, dist: null, busy: false, watch: null };
+var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+function $(id) { return document.getElementById(id); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function tick() {
+  var d = new Date();
+  $('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  $('date').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일';
+}
+function dist(a, b, c, d) {
+  var R = 6371000, r = Math.PI / 180, x = Math.pow(Math.sin((c - a) * r / 2), 2) + Math.cos(a * r) * Math.cos(c * r) * Math.pow(Math.sin((d - b) * r / 2), 2);
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+function fmtD(m) { return m >= 1000 ? (m / 1000).toFixed(1) + 'km' : m + 'm'; }
+function hm(min) { return Math.floor(min / 60) + '시간 ' + (min % 60) + '분'; }
+function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function devId() {
+  var v = load('hds_dev');
+  if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store('hds_dev', v); }
+  return v || '';
+}
+function showMsg(t, err) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (err ? ' err' : ''); }
+function setChip(cls, t) { $('gps').className = 'chip ' + cls; $('gpsTxt').textContent = t; }
+function updateButtons() {
+  var ok = !!S.pos && S.dist !== null && S.dist <= S.radius && !S.busy;
+  $('bIn').disabled = !ok; $('bOut').disabled = !ok;
+}
+function update() {
+  if (!S.pos || S.lat === null) return;
+  S.dist = Math.round(dist(S.pos.lat, S.pos.lng, S.lat, S.lng));
+  if (S.dist <= S.radius) { setChip('ok', '매장 안에 있어요 · ' + fmtD(S.dist)); if ($('msg').className.indexOf('far') >= 0) showMsg(''); }
+  else { setChip('bad', '매장 밖이에요 · ' + fmtD(S.dist)); showMsg('매장 반경 ' + S.radius + 'm 안에서만 기록할 수 있어요. 매장에 도착한 뒤 다시 시도해 주세요.', true); $('msg').className += ' far'; }
+  updateButtons();
+}
+function onPos(p) { S.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() }; update(); }
+function onErr(e) {
+  if (S.pos) return;
+  if (e && e.code === 1) { setChip('bad', '위치 권한 필요'); showMsg('위치 권한이 꺼져 있어요. 휴대폰 설정에서 이 브라우저의 위치 접근을 허용한 뒤 [위치 다시 확인]을 눌러주세요.', true); }
+  else { setChip('bad', '위치 확인 실패'); showMsg('위치를 찾지 못했어요. 휴대폰 위치(GPS)를 켜고 [위치 다시 확인]을 눌러주세요.', true); }
+  updateButtons();
+}
+function startGps() {
+  if (!navigator.geolocation) { onErr({ code: 2 }); return; }
+  S.pos = null; S.dist = null; updateButtons();
+  setChip('wait', '위치 확인 중...');
+  navigator.geolocation.getCurrentPosition(onPos, onErr, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  if (S.watch === null) S.watch = navigator.geolocation.watchPosition(onPos, function () {}, { enableHighAccuracy: true, maximumAge: 15000 });
+}
+function send(type) {
+  var name = $('name').value, pin = $('pin').value.trim();
+  if (!name) { showMsg('이름을 선택해 주세요.', true); return; }
+  if (!/^[0-9]{4}$/.test(pin)) { showMsg('PIN 4자리를 입력해 주세요.', true); return; }
+  if (!S.pos) { showMsg('위치를 아직 확인하지 못했어요.', true); return; }
+  S.busy = true; updateButtons(); showMsg(type + ' 기록 중...');
+  google.script.run.withSuccessHandler(function (r) {
+    S.busy = false; updateButtons();
+    if (!r.ok) {
+      if (r.badPin) store('hds_pin', null);
+      if (r.needConsent) { store('hds_consent', null); openConsent(name, pin); return; }
+      showMsg(r.msg, true); return;
+    }
+    if ($('remember').checked) { store('hds_name', name); store('hds_pin', pin); } else { store('hds_name', null); store('hds_pin', null); }
+    showDone(r);
+  }).withFailureHandler(function (e) {
+    S.busy = false; updateButtons(); showMsg('저장 중 문제가 생겼어요. 다시 눌러주세요. (' + (e && e.message ? e.message : e) + ')', true);
+  }).clock({ name: name, pin: pin, type: type, lat: S.pos.lat, lng: S.pos.lng, acc: S.pos.acc, device: devId() });
+}
+function showDone(r) {
+  $('dTitle').textContent = r.dup ? '이미 기록됐어요' : r.type + ' 완료';
+  $('doneIcon').className = 'done' + (r.dup ? ' warn' : '');
+  $('dSub').textContent = r.dup ? r.msg : (r.name + '님, ' + r.time + ' ' + (r.type === '출근' ? '출근했어요. 오늘도 수고 많으세요' : '퇴근했어요. 오늘도 고생 많으셨어요'));
+  $('dIn').textContent = r.todayIn || '-';
+  $('dOut').textContent = r.todayOut || '-';
+  $('dMonLbl').textContent = r.month + '월 근무일'; $('dMonLbl2').textContent = r.month + '월 근무시간';
+  $('dDays').textContent = r.monthDays + '일';
+  $('dMin').textContent = hm(r.monthMin);
+  var n = r.note || '';
+  var txt = '';
+  if (n.indexOf('출근 기록 없음') >= 0) txt += '오늘 출근 기록이 없어요. 사장님께 출근 시간을 알려주세요. ';
+  if (n.indexOf('이전 퇴근 누락') >= 0) txt += '지난번 퇴근 기록이 없어요. 사장님께 퇴근 시간을 알려주세요. ';
+  if (n.indexOf('다른 기기') >= 0) txt += '처음 등록한 휴대폰과 다른 기기라서 사장님 화면에 표시돼요.';
+  $('dNote').textContent = txt; $('dNote').className = 'note' + (txt ? '' : ' hide');
+  $('main').className = 'wrap hide'; $('donePage').className = 'wrap';
+}
+$('bIn').onclick = function () { send('출근'); };
+$('bOut').onclick = function () { send('퇴근'); };
+$('bRetry').onclick = function () { showMsg(''); startGps(); };
+$('bOk').onclick = function () { $('donePage').className = 'wrap hide'; $('main').className = 'wrap'; if (!$('remember').checked) $('pin').value = ''; };
+$('pin').oninput = function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); };
+function cMsg(t, err) { $('cMsg').textContent = t || ''; $('cMsg').className = 'msg' + (err ? ' err' : ''); }
+function openConsent(name, pin) {
+  if (name) $('cName').value = name;
+  if (pin) $('cPin').value = pin;
+  $('cAgree').checked = false; cMsg('');
+  $('main').className = 'wrap hide'; $('donePage').className = 'wrap hide'; $('consentPage').className = 'wrap';
+  window.scrollTo(0, 0);
+}
+function closeConsent() {
+  $('consentPage').className = 'wrap hide'; $('main').className = 'wrap';
+  startGps();
+}
+function sendConsent(agree) {
+  var name = $('cName').value, pin = $('cPin').value.trim();
+  if (!name) { cMsg('이름을 선택해 주세요.', true); return; }
+  if (!/^[0-9]{4}$/.test(pin)) { cMsg('본인 확인을 위해 PIN 4자리를 입력해 주세요.', true); return; }
+  if (agree && !$('cAgree').checked) { cMsg('동의 내용을 읽고 체크박스를 눌러주세요.', true); return; }
+  $('bAgree').disabled = true; $('bDisagree').disabled = true; cMsg('저장 중...');
+  google.script.run.withSuccessHandler(function (r) {
+    $('bAgree').disabled = false; $('bDisagree').disabled = false;
+    if (!r.ok) { cMsg(r.msg, true); return; }
+    if (r.agree) {
+      store('hds_consent', r.name + '|' + r.ver); store('hds_name', r.name);
+      if ($('remember').checked) store('hds_pin', pin);
+      $('name').value = r.name; $('pin').value = pin;
+      showMsg('동의가 저장됐어요. 이제 출퇴근을 기록할 수 있어요.');
+      closeConsent();
+    } else {
+      store('hds_consent', null);
+      cMsg('동의하지 않음으로 저장했어요. 앱 대신 종이 출근부로 기록해요. 사장님께 말씀해 주세요. 마음이 바뀌면 언제든 다시 동의할 수 있어요.');
+    }
+  }).withFailureHandler(function (e) {
+    $('bAgree').disabled = false; $('bDisagree').disabled = false;
+    cMsg('저장 중 문제가 생겼어요. 다시 눌러주세요. (' + (e && e.message ? e.message : e) + ')', true);
+  }).consent({ name: name, pin: pin, agree: agree, device: devId() });
+}
+$('bAgree').onclick = function () { sendConsent(true); };
+$('bDisagree').onclick = function () { sendConsent(false); };
+$('cPin').oninput = function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); };
+tick(); setInterval(tick, 1000);
+google.script.run.withSuccessHandler(function (c) {
+  S.lat = c.lat; S.lng = c.lng; S.radius = c.radius;
+  $('store').textContent = c.store; $('store2').textContent = c.store; $('store3').textContent = c.store;
+  var sel = $('name'), csel = $('cName');
+  sel.innerHTML = '<option value="">이름을 선택하세요</option>';
+  csel.innerHTML = '<option value="">이름을 선택하세요</option>';
+  c.names.forEach(function (n) {
+    var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
+    var o2 = document.createElement('option'); o2.value = n; o2.textContent = n; csel.appendChild(o2);
+  });
+  var sn = load('hds_name'), sp = load('hds_pin'), sc = load('hds_consent');
+  if (sn && c.names.indexOf(sn) >= 0) sel.value = sn;
+  if (sp) $('pin').value = sp;
+  var ok = false;
+  if (sc) { var parts = sc.split('|'); ok = parts[1] === c.ver && c.names.indexOf(parts[0]) >= 0; }
+  if (ok) startGps();
+  else { setChip('wait', '동의 후 위치를 확인해요'); openConsent(sn && c.names.indexOf(sn) >= 0 ? sn : '', ''); }
+}).withFailureHandler(function (e) { showMsg('불러오기 실패: ' + (e && e.message ? e.message : e), true); }).getInit();
+</script><style>
+.inst{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid #EFE8DF;box-shadow:0 -8px 24px rgba(0,0,0,.08);padding:18px 20px calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;max-width:480px;margin:0 auto}
+.inst h3{margin:0;font-size:17px}
+.inst p{margin:8px 0 0;font-size:14px;color:#5f5850;line-height:1.6}
+.inst ol{margin:10px 0 0;padding-left:20px;font-size:15px;line-height:2}
+.inst .r2{display:flex;gap:8px;margin-top:14px}
+.inst .r2 .btn{flex:1;margin:0;padding:14px 0;font-size:15px}
+.ico{display:inline-block;vertical-align:-3px}
+</style>
+<div id="inst" class="inst hide"><h3 id="instT"></h3><div id="instB"></div><div class="r2"><button class="btn out" id="instLater">나중에</button><button class="btn pri hide" id="instGo">앱 설치</button></div></div>
+<script>
+(function(){
+  var APP='한다솥 출퇴근';
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+  var ua=navigator.userAgent||'';
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if(standalone) return;
+  if(/KAKAOTALK/i.test(ua)){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href); return; }
+  var isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var inApp=/NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  function el(id){return document.getElementById(id);}
+  function show(t,b){ el('instT').textContent=t; el('instB').innerHTML=b; el('inst').className='inst'; }
+  function hide(){ el('inst').className='inst hide'; }
+  var later=0; try{ later=Number(localStorage.getItem('hds_inst_later')||0); }catch(e){}
+  var snoozed=(Date.now()-later)<3*86400000;
+  el('instLater').onclick=function(){ try{ localStorage.setItem('hds_inst_later',String(Date.now())); }catch(e){} hide(); };
+  var SHARE='<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
+  if(isIOS){
+    if(snoozed) return;
+    var safari=/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|NAVER|KAKAOTALK|Instagram|FBAN|Line\//i.test(ua);
+    if(safari) show(APP+' 앱 설치하기','<ol><li>화면 아래 '+SHARE+' <b>공유</b> 버튼을 눌러요</li><li>메뉴를 아래로 내려 <b>홈 화면에 추가</b>를 눌러요</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol>');
+    else if(inApp) show('Safari에서 열어주세요','<p>이 화면에서는 설치가 안 돼요. 메뉴(⋯)에서 <b>Safari로 열기</b>를 눌러주세요.</p>');
+    else show(APP+' 앱 설치하기','<ol><li>주소창 옆 '+SHARE+' <b>공유</b> 버튼을 눌러요</li><li><b>홈 화면에 추가</b>를 눌러요</li></ol><p>잘 안 되면 Safari로 열어서 설치해 주세요.</p>');
+  } else {
+    var deferred=null;
+    window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; if(snoozed) return; show(APP+' 앱 설치하기','<p>홈 화면에 설치하면 아이콘을 눌러 바로 열 수 있어요.</p>'); el('instGo').className='btn pri'; });
+    el('instGo').onclick=function(){ if(!deferred) return; deferred.prompt(); deferred.userChoice.then(function(){ deferred=null; hide(); }); };
+    window.addEventListener('appinstalled',hide);
+    setTimeout(function(){ if(!deferred && !snoozed && /Android/i.test(ua)) show(APP+' 앱 설치하기','<ol><li>오른쪽 위 <b>⋮</b> 메뉴를 눌러요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요</li></ol>'); }, 3500);
+  }
+})();
+</script>
+</body></html>

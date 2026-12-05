@@ -1,0 +1,33 @@
+{
+  "id": "./admin.html",
+  "name": "한다솥 경주점 관리",
+  "short_name": "한다솥 관리",
+  "description": "한다솥 경주점 사장님 관리 화면",
+  "start_url": "./admin.html",
+  "scope": "./admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8F3",
+  "theme_color": "#3B2A20",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
