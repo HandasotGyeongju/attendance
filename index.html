@@ -13,7 +13,7 @@
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbwwgpc87Lo6oVZkRpbX4N-16GcszBXR5jFgYRejQOiG2AAEyucEltR1vKKDvf5UUuMQ/exec';
-  var NAMES=['getInit','clock','consent','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet'];
+  var NAMES=['getInit','clock','consent','myRecords','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet'];
   function Runner(s,f){this._s=s;this._f=f;}
   Runner.prototype.withSuccessHandler=function(s){return new Runner(s,this._f);};
   Runner.prototype.withFailureHandler=function(f){return new Runner(this._s,f);};
@@ -74,6 +74,18 @@ input:focus,select:focus{outline:none;border-color:#B4501E}
 .lead{font-size:14px;line-height:1.6;color:#5f5850;margin-top:10px}
 .agree{display:flex;align-items:flex-start;gap:10px;font-size:14px;font-weight:600;margin-top:16px;line-height:1.5}
 .agree input{width:22px;height:22px;flex:none;accent-color:#B4501E;margin-top:1px}
+.mon{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:17px;font-weight:700}
+.mon button{border:1px solid #EFE8DF;background:#fff;border-radius:10px;width:44px;height:38px;font-size:18px;color:#5f5850;cursor:pointer}
+.mon button:disabled{opacity:.35}
+.stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.st{background:#fff;border:1px solid #EFE8DF;border-radius:12px;padding:12px}
+.st .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.st .l{font-size:12px;color:#8a837b}
+.rec{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #F0EAE2;font-size:14px;font-variant-numeric:tabular-nums}
+.rec:last-child{border:0}
+.rec .d{font-weight:600}.rec .t{font-size:12px;color:#8a837b;margin-top:2px}
+.tag{font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;background:#FFF1E0;color:#B25E09;margin-left:6px}
+.tag.g{background:#E7F4EC;color:#1E7A46}
 </style></head><body>
 <div class="wrap" id="main">
   <div class="brand" id="store">한다솥 경주점</div>
@@ -89,6 +101,18 @@ input:focus,select:focus{outline:none;border-color:#B4501E}
   <button class="btn pri" id="bIn" disabled>출근하기</button>
   <button class="btn out" id="bOut" disabled>퇴근하기</button>
   <button class="link" id="bRetry">위치 다시 확인</button>
+  <button class="link" id="bMy">내 근무기록 보기</button>
+</div>
+<div class="wrap hide" id="myPage">
+  <div class="brand" id="store4">한다솥 경주점</div>
+  <div class="ttl" id="myTtl">내 근무기록</div>
+  <div class="mon"><button id="myPrev">‹</button><span id="myMon"></span><button id="myNext">›</button></div>
+  <div class="stat2"><div class="st"><div class="n" id="myDays">-</div><div class="l">근무일</div></div><div class="st"><div class="n" id="myMin">-</div><div class="l">근무시간</div></div></div>
+  <div class="card" style="padding:2px 14px" id="myList"></div>
+  <div class="small" style="margin-top:8px">기록이 틀리거나 빠졌으면 사장님께 말씀해 주세요.</div>
+  <div class="msg" id="myMsg"></div>
+  <div class="spacer"></div>
+  <button class="btn out" id="myBack">돌아가기</button>
 </div>
 <div class="wrap hide" id="donePage">
   <div class="brand" id="store2">한다솥 경주점</div>
@@ -105,6 +129,7 @@ input:focus,select:focus{outline:none;border-color:#B4501E}
   </div>
   <div class="note hide" id="dNote"></div>
   <div class="spacer"></div>
+  <button class="btn out" id="bMy2">내 근무기록 보기</button>
   <button class="btn pri" id="bOk">확인</button>
 </div>
 <div class="wrap hide" id="consentPage">
@@ -254,13 +279,55 @@ function sendConsent(agree) {
     cMsg('저장 중 문제가 생겼어요. 다시 눌러주세요. (' + (e && e.message ? e.message : e) + ')', true);
   }).consent({ name: name, pin: pin, agree: agree, device: devId() });
 }
+var MY = { name: '', pin: '', ym: '', thisYm: '' };
+function myMsg(t, err) { $('myMsg').textContent = t || ''; $('myMsg').className = 'msg' + (err ? ' err' : ''); }
+function ymLabel(ym) { return ym.slice(0, 4) + '년 ' + Number(ym.slice(5)) + '월'; }
+function shiftYm(ym, n) { var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)) + n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } return y + '-' + (m < 10 ? '0' : '') + m; }
+function loadMy(ym) {
+  myMsg('불러오는 중...');
+  $('myPrev').disabled = true; $('myNext').disabled = true;
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r.ok) { if (r.badPin) store('hds_pin', null); myMsg(r.msg, true); $('myPrev').disabled = false; return; }
+    MY.ym = r.ym; MY.thisYm = r.thisYm; myMsg('');
+    $('myTtl').textContent = r.name + '님의 근무기록';
+    $('myMon').textContent = ymLabel(r.ym);
+    $('myPrev').disabled = false; $('myNext').disabled = r.ym >= r.thisYm;
+    $('myDays').textContent = r.days + '일'; $('myMin').textContent = hm(r.min);
+    $('myList').innerHTML = r.list.length ? r.list.map(function (x) {
+      var dt = new Date(x.date + 'T00:00:00');
+      var lbl = (dt.getMonth() + 1) + '/' + dt.getDate() + ' (' + DAYS[dt.getDay()] + ')';
+      var tag = x.flag ? '<span class="tag' + (x.flag === '근무 중' ? ' g' : '') + '">' + x.flag + '</span>' : '';
+      return '<div class="rec"><div><div class="d">' + lbl + tag + '</div><div class="t">' + (x.in || '?') + ' - ' + (x.out || '?') + '</div></div><div class="d">' + (x.min ? hm(x.min) : '') + '</div></div>';
+    }).join('') : '<div class="rec"><div class="t">이 달 기록이 없어요</div></div>';
+  }).withFailureHandler(function (e) {
+    $('myPrev').disabled = false;
+    myMsg('불러오기 실패: ' + (e && e.message ? e.message : e), true);
+  }).myRecords({ name: MY.name, pin: MY.pin, ym: ym || '' });
+}
+function openMy() {
+  var name = $('name').value, pin = $('pin').value.trim();
+  if (!name || !/^[0-9]{4}$/.test(pin)) {
+    $('donePage').className = 'wrap hide'; $('myPage').className = 'wrap hide'; $('main').className = 'wrap';
+    showMsg('내 기록을 보려면 이름과 PIN 4자리를 먼저 넣어주세요.', true); return;
+  }
+  MY.name = name; MY.pin = pin;
+  $('main').className = 'wrap hide'; $('donePage').className = 'wrap hide'; $('myPage').className = 'wrap';
+  $('myList').innerHTML = ''; $('myDays').textContent = '-'; $('myMin').textContent = '-';
+  window.scrollTo(0, 0);
+  loadMy('');
+}
+$('bMy').onclick = openMy;
+$('bMy2').onclick = openMy;
+$('myBack').onclick = function () { $('myPage').className = 'wrap hide'; $('main').className = 'wrap'; };
+$('myPrev').onclick = function () { loadMy(shiftYm(MY.ym, -1)); };
+$('myNext').onclick = function () { loadMy(shiftYm(MY.ym, 1)); };
 $('bAgree').onclick = function () { sendConsent(true); };
 $('bDisagree').onclick = function () { sendConsent(false); };
 $('cPin').oninput = function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); };
 tick(); setInterval(tick, 1000);
 google.script.run.withSuccessHandler(function (c) {
   S.lat = c.lat; S.lng = c.lng; S.radius = c.radius;
-  $('store').textContent = c.store; $('store2').textContent = c.store; $('store3').textContent = c.store;
+  $('store').textContent = c.store; $('store2').textContent = c.store; $('store3').textContent = c.store; $('store4').textContent = c.store;
   var sel = $('name'), csel = $('cName');
   sel.innerHTML = '<option value="">이름을 선택하세요</option>';
   csel.innerHTML = '<option value="">이름을 선택하세요</option>';

@@ -13,7 +13,7 @@
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbwwgpc87Lo6oVZkRpbX4N-16GcszBXR5jFgYRejQOiG2AAEyucEltR1vKKDvf5UUuMQ/exec';
-  var NAMES=['getInit','clock','consent','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet'];
+  var NAMES=['getInit','clock','consent','myRecords','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet'];
   function Runner(s,f){this._s=s;this._f=f;}
   Runner.prototype.withSuccessHandler=function(s){return new Runner(s,this._f);};
   Runner.prototype.withFailureHandler=function(f){return new Runner(this._s,f);};
