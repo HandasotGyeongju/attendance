@@ -124,6 +124,7 @@ a{color:#B4501E}
     <div class="card" style="padding:2px 14px" id="todayList"></div>
     <div class="small" id="costNote" style="margin-top:8px"></div>
     <button class="link" id="bRefresh">새로고침</button>
+    <div class="small" id="verTag" style="margin-top:10px">화면 버전 v5 · 오늘 인건비 표시</div>
   </div>
 
   <div id="p-month" class="hide">
@@ -371,7 +372,11 @@ try { var saved = sessionStorage.getItem('hds_pw'); if (saved) { $('pw').value =
 <script>
 (function(){
   var APP='한다솥 관리';
-  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+  if('serviceWorker' in navigator){
+    var hadCtl=!!navigator.serviceWorker.controller, reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',function(){ if(hadCtl&&!reloaded){ reloaded=true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(function(r){ r.update(); }).catch(function(){});
+  }
   var ua=navigator.userAgent||'';
   var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
   if(standalone) return;
