@@ -124,7 +124,7 @@ a{color:#B4501E}
     <div class="card" style="padding:2px 14px" id="todayList"></div>
     <div class="small" id="costNote" style="margin-top:8px"></div>
     <button class="link" id="bRefresh">새로고침</button>
-    <div class="small" id="verTag" style="margin-top:10px">화면 버전 v5 · 오늘 인건비 표시</div>
+    <div class="small" id="verTag" style="margin-top:10px">화면 버전 v6 · 회계사무실 엑셀</div>
   </div>
 
   <div id="p-month" class="hide">
@@ -133,6 +133,10 @@ a{color:#B4501E}
     <div class="small" style="margin-top:8px" id="payNote"></div>
     <button class="btn pri" id="bXlsx">엑셀로 내려받기</button>
     <button class="btn out" id="bSheet">구글 시트에 정산표 만들기</button>
+    <div class="sec">회계사무실 전달용</div>
+    <button class="btn pri" id="bAcc">회계사무실 전달용 엑셀 만들기</button>
+    <div class="small" style="margin-top:6px">11월부터 이번 달까지 월마다 탭이 하나씩 들어간 엑셀 1개를 만들어요. 급여와 근무시간만 넣고, 직원 개인정보와 출퇴근 기록은 뺐어요. 홍균은 지각·조퇴한 날만 적어요.</div>
+    <div class="card hide" id="accBox"><div class="small" id="accInfo" style="color:#1d1b19"></div><button class="btn pri" id="bAccDown">내 휴대폰에 저장(다운로드)</button><button class="btn out hide" id="bAccShare">카카오톡 등으로 바로 보내기</button></div>
     <div class="sec">일별 상세</div>
     <div class="card"><table id="dayTbl"></table></div>
   </div>
@@ -324,6 +328,190 @@ function scrollMx() {
   box.scrollLeft = 0;
   if (th && th.offsetLeft + th.offsetWidth > box.clientWidth) box.scrollLeft = th.offsetLeft + th.offsetWidth - box.clientWidth + 8;
 }
+
+/* ===== 회계사무실 전달용 엑셀 ===== */
+var ACC_START = '2026-11';
+var ACC_MONTHLY = { '홍균': { monthly: 3200000, startMin: 600, endMin: 1260, restWeek: 2.5, otWeek: 12.5 } };
+var ACC_FILE = null;
+function tmin(t) { var p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+function monthsFrom(a, b) {
+  var r = [], y = Number(a.slice(0, 4)), m = Number(a.slice(5)), ey = Number(b.slice(0, 4)), em = Number(b.slice(5));
+  while (y < ey || (y === ey && m <= em)) { r.push(y + '-' + (m < 10 ? '0' : '') + m); m++; if (m > 12) { m = 1; y++; } }
+  return r;
+}
+function accMonthly(name, d) {
+  var c = ACC_MONTHLY[name]; if (!c) return null;
+  var weeks = 365 / 7 / 12, rate = c.monthly / ((40 + 8 + c.restWeek + c.otWeek * 1.5) * weeks), by = {}, miss = 0;
+  d.days.forEach(function (x) {
+    if (x.name !== name) return;
+    var o = by[x.date] || (by[x.date] = { inM: null, outM: null, open: false });
+    if (x.in) { var v = tmin(x.in); if (o.inM === null || v < o.inM) o.inM = v; }
+    if (x.out) { var w = tmin(x.out); if (o.outM === null || w > o.outM) o.outM = w; }
+    if (x.flag === '근무 중') o.open = true; else if (x.flag) miss++;
+  });
+  var rows = [], late = 0, early = 0;
+  Object.keys(by).sort().forEach(function (dt) {
+    var o = by[dt], l = o.inM !== null ? Math.max(0, o.inM - c.startMin) : 0, e = (o.outM !== null && !o.open) ? Math.max(0, c.endMin - o.outM) : 0;
+    late += l; early += e; if (l || e) rows.push({ date: dt, late: l, early: e });
+  });
+  var ded = Math.round(rate * (late + early) / 60);
+  return { monthly: c.monthly, rate: rate, late: late, early: early, ded: ded, pay: c.monthly - ded, rows: rows, days: Object.keys(by).length, miss: miss };
+}
+function xesc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+function xcol(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+var XS = { def: 0, title: 1, head: 2, txt: 3, num: 4, note: 5, ttxt: 6, tnum: 7, dec: 8, sec: 9, ctr: 10, tdec: 11, warn: 12, rate: 13 };
+function xSheet(sh) {
+  var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"' + (sh.first ? ' tabSelected="1"' : '') + '/></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>';
+  sh.cols.forEach(function (w, i) { x += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; });
+  x += '</cols><sheetData>';
+  sh.rows.forEach(function (r, ri) {
+    var ht = sh.heights && sh.heights[ri] ? ' ht="' + sh.heights[ri] + '" customHeight="1"' : '';
+    x += '<row r="' + (ri + 1) + '"' + ht + '>';
+    (r || []).forEach(function (c, ci) {
+      if (c == null) return;
+      var v = c[0], s = c[1] || 0, ref = xcol(ci) + (ri + 1);
+      if (typeof v === 'number') x += '<c r="' + ref + '" s="' + s + '"><v>' + v + '</v></c>';
+      else if (v === '') x += '<c r="' + ref + '" s="' + s + '"/>';
+      else x += '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + xesc(v) + '</t></is></c>';
+    });
+    x += '</row>';
+  });
+  x += '</sheetData>';
+  if (sh.merges && sh.merges.length) x += '<mergeCells count="' + sh.merges.length + '">' + sh.merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>';
+  x += '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' + (sh.breaks && sh.breaks.length ? '<rowBreaks count="' + sh.breaks.length + '" manualBreakCount="' + sh.breaks.length + '">' + sh.breaks.map(function (b) { return '<brk id="' + b + '" max="16383" man="1"/>'; }).join('') + '</rowBreaks>' : '') + '</worksheet>';
+  return x;
+}
+var XSTYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+  + '<fonts count="7"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="15"/><color rgb="FF244353"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font><font><sz val="9"/><color rgb="FF5F6F78"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><color rgb="FF244353"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><color rgb="FF805500"/><name val="맑은 고딕"/></font></fonts>'
+  + '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF244353"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9F0F4"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/></patternFill></fill></fills>'
+  + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD6E0E5"/></left><right style="thin"><color rgb="FFD6E0E5"/></right><top style="thin"><color rgb="FFD6E0E5"/></top><bottom style="thin"><color rgb="FFD6E0E5"/></bottom><diagonal/></border></borders>'
+  + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14">'
+  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>'
+  + '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+  + '<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+  + '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+  + '<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+  + '<xf numFmtId="3" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+  + '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+  + '<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  + '<xf numFmtId="2" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+  + '<xf numFmtId="0" fontId="6" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+  + '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+  + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+var CRC_T = (function () { var t = [], n, k, c; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { var c = 0xFFFFFFFF, i; for (i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  var enc = new TextEncoder(), parts = [], cen = [], off = 0, now = new Date();
+  var dt = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate(), tm = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  files.forEach(function (f) {
+    var nm = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    var h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, data);
+    var c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + data.length;
+  });
+  var csz = 0; cen.forEach(function (p) { csz += p.length; });
+  var e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function xlsxBlob(sheets) {
+  var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'
+    + sheets.map(function (s, i) { return '<sheet name="' + xesc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>';
+  var rel = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('')
+    + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>';
+  var root = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  var files = [{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: root }, { name: 'xl/workbook.xml', data: wb }, { name: 'xl/_rels/workbook.xml.rels', data: rel }, { name: 'xl/styles.xml', data: XSTYLES }];
+  sheets.forEach(function (s, i) { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: xSheet(s) }); });
+  return zipStore(files);
+}
+function accTab(ym, d, isCur) {
+  var y = Number(ym.slice(0, 4)), mo = Number(ym.slice(5)), rows = [], merges = [], heights = {}, breaks = [], r;
+  function push(a) { rows.push(a); return rows.length - 1; }
+  r = push([[y + '년 ' + mo + '월 직원 급여 (세전 산출)', XS.title]]); merges.push('A1:H1'); heights[r] = 28;
+  var td = d.today.slice(5).replace('-', '/');
+  r = push([[isCur ? '※ 이번 달은 진행 중입니다 (' + td + ' 기준). 월 말 이후 다시 만든 파일로 확정해 주세요.' : '마감된 달의 산출 자료입니다. 세금·4대보험 공제 전 금액이며 지급확정 자료가 아닙니다.', isCur ? XS.warn : XS.note]]); merges.push('A2:H2'); heights[r] = 30;
+  push([]);
+  r = push([['이름', XS.head], ['구분', XS.head], ['시급(원)', XS.head], ['근무일수', XS.head], ['근무시간', XS.head], ['근무시간(시간)', XS.head], ['세전 급여(원)', XS.head], ['비고', XS.head]]); heights[r] = 30;
+  var totMin = 0, totPay = 0, notes = [], mon = [];
+  d.sum.forEach(function (s) {
+    var m = accMonthly(s.name, d), pay = s.pay, kind = '시급제', rate = s.rate, note = '';
+    if (!s.rate) { kind = '월급제'; if (m) { pay = m.pay; rate = null; mon.push({ name: s.name, m: m }); note = '월급 ' + won(m.monthly) + '원 − 지각·조퇴 공제 ' + won(m.ded) + '원' + (m.miss ? ' · 퇴근 누락 ' + m.miss + '건 확인 필요' : ''); } else { pay = 0; note = '월급 정보 없음, 확인 필요'; } }
+    else if (s.issues) note = '퇴근/출근 누락 ' + s.issues + '건 확인 필요';
+    if (!s.active) note = (note ? note + ' · ' : '') + '퇴사';
+    totMin += s.min; totPay += pay;
+    push([[s.name, XS.txt], [kind, XS.ctr], rate == null ? ['', XS.num] : [rate, XS.num], [s.days, XS.num], [Math.floor(s.min / 60) + '시간 ' + (s.min % 60) + '분', XS.txt], [Math.round(s.min / 60 * 100) / 100, XS.dec], [pay, XS.num], [note, XS.txt]]);
+    s._pay = pay;
+  });
+  push([['합계', XS.ttxt], ['', XS.ttxt], ['', XS.ttxt], ['', XS.ttxt], [Math.floor(totMin / 60) + '시간 ' + (totMin % 60) + '분', XS.ttxt], [Math.round(totMin / 60 * 100) / 100, XS.tdec], [totPay, XS.tnum], ['', XS.ttxt]]);
+  push([]);
+  r = push([['시급제: 시간×시급을 하루 단위로 1,000원 단위 내림 · 주휴수당과 연장·휴일 가산수당은 포함되지 않았습니다(회계사무실 검토 후 확정).', XS.note]]); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 28;
+  mon.forEach(function (o) {
+    var m = o.m;
+    push([]);
+    r = push([[o.name + ' 월급 산정 및 지각·조퇴', XS.sec]]); breaks.push(r); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 24;
+    [['월급(원)', m.monthly, XS.num], ['환산시급(원)', Math.round(m.rate * 100) / 100, XS.rate], ['지각 합계(분)', m.late, XS.num], ['조퇴 합계(분)', m.early, XS.num], ['무급 합계(분)', m.late + m.early, XS.num], ['공제액(원)', m.ded, XS.num], ['세전 급여(원)', m.pay, XS.tnum]].forEach(function (kv) {
+      var rr = push([[kv[0], kv[2] === XS.tnum ? XS.ttxt : XS.txt], ['', kv[2] === XS.tnum ? XS.ttxt : XS.txt], [kv[1], kv[2]]]); merges.push('A' + (rr + 1) + ':B' + (rr + 1));
+    });
+    r = push([['계산: 월급 ÷ [(40+8+유급휴게 2.5+연장 12.5×1.5)시간 × 월평균 4.345주] = 환산시급. 10:00 이후 출근은 지각, 21:00 이전 퇴근은 조퇴로 보고 조기출근·늦은퇴근으로 상쇄하지 않음. 지각·조퇴 시간만 시급 1배로 공제.', XS.note]]); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 40;
+    push([]);
+    r = push([['지각·조퇴한 날', XS.sec]]); heights[r] = 22;
+    r = push([['날짜', XS.head], ['지각(분)', XS.head], ['조퇴(분)', XS.head], ['합계(분)', XS.head]]); heights[r] = 24;
+    if (!m.rows.length) { var e0 = push([['지각·조퇴 없음', XS.ctr], ['', XS.ctr], ['', XS.ctr], ['', XS.ctr]]); merges.push('A' + (e0 + 1) + ':D' + (e0 + 1)); }
+    m.rows.forEach(function (x) { push([[x.date, XS.ctr], [x.late, XS.num], [x.early, XS.num], [x.late + x.early, XS.num]]); });
+    if (m.rows.length) push([['합계', XS.ttxt], [m.late, XS.tnum], [m.early, XS.tnum], [m.late + m.early, XS.tnum]]);
+  });
+  return { name: ym, cols: [12, 10, 13, 10, 16, 15, 17, 44], rows: rows, merges: merges, heights: heights, breaks: breaks, total: totPay, totalMin: totMin, people: d.sum.length, hasMonthly: mon.length > 0 };
+}
+function buildAcc(ms, res, today) {
+  var tabs = ms.map(function (m) { return accTab(m, res[m], m === today.slice(0, 7)); });
+  var sum = { name: '누적요약', cols: [14, 10, 18, 20, 12, 40], rows: [], merges: ['A1:F1', 'A2:F2'], heights: { 0: 28, 1: 30 }, first: true }, rows = sum.rows;
+  rows.push([['한다솥 경주점 월별 급여 누적', XS.title]]);
+  rows.push([['매달 새 탭이 추가되는 회계사무실 전달용 파일입니다. 직원 개인정보와 출퇴근 기록은 넣지 않았고, 홍균은 지각·조퇴한 날만 월 탭에 적었습니다. 세전 산출액이며 지급확정 자료가 아닙니다.', XS.note]]);
+  rows.push([]);
+  rows.push([['월', XS.head], ['인원', XS.head], ['총 근무시간(시간)', XS.head], ['세전 급여 합계(원)', XS.head], ['상태', XS.head], ['비고', XS.head]]);
+  rows[3].heights = 0; sum.heights[3] = 30;
+  var tot = 0;
+  tabs.forEach(function (t, i) { var cur = ms[i] === today.slice(0, 7); tot += cur ? 0 : t.total; rows.push([[t.name, XS.ctr], [t.people, XS.num], [Math.round(t.totalMin / 60 * 100) / 100, XS.dec], [t.total, XS.num], [cur ? '진행 중' : '마감', XS.ctr], [cur ? today.slice(5).replace('-', '/') + ' 기준 중간 집계' : '', XS.txt]]); });
+  rows.push([['마감 월 누계', XS.ttxt], ['', XS.ttxt], ['', XS.ttxt], [tot, XS.tnum], ['', XS.ttxt], ['', XS.ttxt]]);
+  return [sum].concat(tabs);
+}
+function accOpen() {
+  if (!D) { msg('먼저 화면이 다 불러와진 뒤에 눌러주세요.', true); return; }
+  $('accBox').className = 'card hide'; ACC_FILE = null;
+  var ms = monthsFrom(ACC_START, D.today.slice(0, 7)), res = {}, left = ms.length;
+  msg('모든 달 자료를 불러와 엑셀을 만드는 중이에요 (' + ms.length + '개월, 몇 초 걸려요)...');
+  ms.forEach(function (m) {
+    run('adminData', [PW, m], function (d) {
+      res[m] = d; left--;
+      if (left > 0) return;
+      try {
+        var sheets = buildAcc(ms, res, D.today), blob = xlsxBlob(sheets), name = '한다솥경주점_급여_회계전달용_' + D.today.replace(/-/g, '') + '.xlsx';
+        ACC_FILE = { blob: blob, name: name };
+        var last = sheets[sheets.length - 1];
+        $('accInfo').innerHTML = '<b>' + esc(name) + '</b><br>' + ms.length + '개월 탭 포함 · 가장 최근 달(' + esc(last.name) + ') 세전 합계 ' + won(last.total) + '원 · ' + Math.round(blob.size / 1024 * 10) / 10 + 'KB';
+        $('bAccShare').className = (navigator.canShare && window.File && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) ? 'btn out' : 'btn out hide';
+        $('accBox').className = 'card'; msg('엑셀을 만들었어요. 아래 버튼으로 저장하거나 보내세요.');
+      } catch (e) { msg('엑셀을 만들지 못했어요: ' + (e && e.message ? e.message : e), true); }
+    });
+  });
+}
+function accDownload() {
+  if (!ACC_FILE) return;
+  var a = document.createElement('a'); a.href = URL.createObjectURL(ACC_FILE.blob); a.download = ACC_FILE.name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function accShare() {
+  if (!ACC_FILE) return;
+  var f = new File([ACC_FILE.blob], ACC_FILE.name, { type: ACC_FILE.blob.type });
+  navigator.share({ files: [f], title: '한다솥 경주점 급여 자료' }).catch(function () {});
+}
 function shiftMonth(n) { var y = Number(YM.slice(0, 4)), m = Number(YM.slice(5)) + n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } YM = y + '-' + (m < 10 ? '0' : '') + m; load(); }
 Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
   b.onclick = function () {
@@ -339,6 +527,9 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
 $('bLogin').onclick = login;
 $('pw').onkeydown = function (e) { if (e.key === 'Enter') login(); };
 $('bRefresh').onclick = function () { load(true); };
+$('bAcc').onclick = accOpen;
+$('bAccDown').onclick = accDownload;
+$('bAccShare').onclick = accShare;
 setInterval(function () { if (D && !$('p-today').classList.contains('hide')) renderToday(); }, 30000);
 $('bLogout').onclick = logout;
 $('mPrev').onclick = function () { shiftMonth(-1); };
