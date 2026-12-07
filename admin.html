@@ -124,18 +124,18 @@ a{color:#B4501E}
     <div class="card" style="padding:2px 14px" id="todayList"></div>
     <div class="small" id="costNote" style="margin-top:8px"></div>
     <button class="link" id="bRefresh">새로고침</button>
-    <div class="small" id="verTag" style="margin-top:10px">화면 버전 v6 · 회계사무실 엑셀</div>
+    <div class="small" id="verTag" style="margin-top:10px">화면 버전 v7 · 급여 기준 통일</div>
   </div>
 
   <div id="p-month" class="hide">
     <div class="mon"><button id="mPrev">‹</button><span id="mLbl"></span><button id="mNext">›</button></div>
-    <div class="card"><table id="sumTbl"></table></div>
+    <div class="card"><table id="sumTbl"></table></div><div id="monthlyPayCards"></div>
     <div class="small" style="margin-top:8px" id="payNote"></div>
     <button class="btn pri" id="bXlsx">엑셀로 내려받기</button>
     <button class="btn out" id="bSheet">구글 시트에 정산표 만들기</button>
     <div class="sec">회계사무실 전달용</div>
     <button class="btn pri" id="bAcc">회계사무실 전달용 엑셀 만들기</button>
-    <div class="small" style="margin-top:6px">11월부터 이번 달까지 월마다 탭이 하나씩 들어간 엑셀 1개를 만들어요. 급여와 근무시간만 넣고, 직원 개인정보와 출퇴근 기록은 뺐어요. 홍균은 지각·조퇴한 날만 적어요.</div>
+    <div class="small" style="margin-top:6px">11월부터 이번 달까지 월별 탭을 묶습니다. 급여·근무시간·월급제 공제 내역만 포함하며 PIN·GPS·기기·출퇴근 시각은 넣지 않습니다. 세금·보험과 추가근무 확인 전 자료입니다.</div>
     <div class="card hide" id="accBox"><div class="small" id="accInfo" style="color:#1d1b19"></div><button class="btn pri" id="bAccDown">내 휴대폰에 저장(다운로드)</button><button class="btn out hide" id="bAccShare">카카오톡 등으로 바로 보내기</button></div>
     <div class="sec">일별 상세</div>
     <div class="card"><table id="dayTbl"></table></div>
@@ -205,6 +205,7 @@ function logout() { PW = ''; try { sessionStorage.removeItem('hds_pw'); } catch 
 function load(force) {
   msg('불러오는 중...');
   run('adminData', [PW, YM], function (d) {
+    if (d.payrollVersion !== 'v7') { msg('서버의 급여 기준 업데이트가 필요합니다. 예전 계산으로 내보내지 않도록 중지했어요.', true); return; }
     D = d; YM = d.ym;
     var cur = d.today.slice(0, 7);
     if (d.ym === cur) { TD = d; msg(''); render(); }
@@ -219,14 +220,15 @@ function render() {
   renderToday();
 
   $('mLbl').textContent = d.ym.slice(0, 4) + '년 ' + Number(d.ym.slice(5)) + '월';
-  var tm = 0, tp = 0, td = 0;
+  var tm = 0, tp = 0, td = 0, unknownPay = 0;
   $('sumTbl').innerHTML = '<tr><th>이름</th><th class="r">일수</th><th class="r">시간</th><th class="r">예상 급여</th></tr>' + d.sum.map(function (s) {
-    tm += s.min; tp += s.pay; td += s.days;
-    return '<tr><td>' + esc(s.name) + (s.issues ? ' <span class="tag t-o">확인 ' + s.issues + '</span>' : '') + '</td><td class="r">' + s.days + '</td><td class="r">' + hm(s.min) + '</td><td class="r">' + won(s.pay) + '</td></tr>';
-  }).join('') + '<tr class="sum"><td>합계</td><td class="r">' + td + '</td><td class="r">' + hm(tm) + '</td><td class="r">' + won(tp) + '</td></tr>';
-  $('payNote').textContent = '직원 탭의 시급 기준' + (d.payUnit > 0 ? ' · 하루 급여 ' + won(d.payUnit) + '원 단위 내림' : '') + ' · 주휴수당 미포함';
+    tm += Number(s.min || 0); tp += Number(s.pay || 0); td += s.days; if(s.pay == null) unknownPay++;
+    return '<tr><td>' + esc(s.name) + (s.issues ? ' <span class="tag t-o">확인 ' + s.issues + '</span>' : '') + '</td><td class="r">' + s.days + '</td><td class="r">' + hm(s.min) + '</td><td class="r">' + (s.pay == null ? '확인 필요' : won(s.pay)) + '</td></tr>';
+  }).join('') + '<tr class="sum"><td>합계' + (unknownPay ? ' (미확정 '+unknownPay+'명 제외)' : '') + '</td><td class="r">' + td + '</td><td class="r">' + hm(tm) + '</td><td class="r">' + won(tp) + '</td></tr>';
+  renderMonthlyPayCards(d);
+  $('payNote').textContent = '시급제: 등록 시급 및 적용일 이력 기준' + (d.payUnit > 0 ? ' · 하루 급여 '+won(d.payUnit)+'원 단위 내림' : '') + ' · 주휴 포함 시급으로 정한 금액이며 추가 주휴/연장·휴일 가산은 별도 계산하지 않음. 월급제는 아래 기준 적용. 세금·보험 전 자료. 합계에서 금액 미확정 직원은 제외.';
   $('dayTbl').innerHTML = '<tr><th>날짜</th><th>이름</th><th>출퇴근</th><th class="r">시간</th><th class="r">급여</th></tr>' + (d.days.slice().reverse().map(function (x) {
-    return '<tr><td>' + x.date.slice(5).replace('-', '/') + '</td><td>' + esc(x.name) + '</td><td>' + (x.in || '?') + ' - ' + (x.out || '?') + (x.flag ? ' <span class="tag ' + (x.flag === '근무 중' ? 't-g' : 't-o') + '">' + esc(x.flag) + '</span>' : '') + '</td><td class="r">' + (x.min ? hm(x.min) : '') + '</td><td class="r">' + (x.pay ? won(x.pay) : '') + '</td></tr>';
+    return '<tr><td>' + x.date.slice(5).replace('-', '/') + '</td><td>' + esc(x.name) + '</td><td>' + (x.in || '?') + ' - ' + (x.out || '?') + (x.flag ? ' <span class="tag ' + (x.flag === '근무 중' ? 't-g' : 't-o') + '">' + esc(x.flag) + '</span>' : '') + '</td><td class="r">' + (x.min ? hm(x.min) : '') + '</td><td class="r">' + ((d.sum.find(function(s){return s.name===x.name;})||{}).rate ? (x.pay ? won(x.pay) : '') : '월급 포함') + '</td></tr>';
   }).join('') || '<tr><td colspan="5" class="small">이 달 기록이 없어요</td></tr>');
 
   var sel = $('rName'), keep = sel.value;
@@ -284,16 +286,17 @@ function renderToday() {
   $('cCostSub').textContent = '시급제 ' + hourly + '명' + (open ? ' · 근무 중 ' + open + '명 포함' : '');
   $('cHours').textContent = hmk(mins);
   $('cHoursSub').textContent = '출퇴근 기록이 있는 직원 합계' + (bad ? ' · 확인 필요 ' + bad + '명 제외' : '');
-  $('costNote').textContent = '퇴근한 직원은 확정 금액, 근무 중인 직원은 지금 시각까지 계산한 예상 금액이에요. 직원 탭의 시급 기준' + (d.payUnit > 0 ? ' · 하루 ' + won(d.payUnit) + '원 단위 내림' : '') + ' · 주휴수당 미포함' + (monthly.length ? ' · 월급제(' + monthly.join(', ') + ')는 인건비에서 제외' : '');
+  $('costNote').textContent = '퇴근한 직원은 확정 금액, 근무 중인 직원은 지금 시각까지 계산한 예상 금액이에요. 직원 탭의 시급 기준' + (d.payUnit > 0 ? ' · 하루 ' + won(d.payUnit) + '원 단위 내림' : '') + ' · 등록 시급에 포함된 수당은 별도 가산하지 않음' + (monthly.length ? ' · 월급제(' + monthly.join(', ') + ')는 인건비에서 제외' : '');
 }
 function renderMatrix() {
   var d = D, y = Number(d.ym.slice(0, 4)), mo = Number(d.ym.slice(5)), nd = new Date(y, mo, 0).getDate();
   $('lLbl').textContent = y + '년 ' + mo + '월';
-  var by = {}, dm = {}, dp = {};
+  var by = {}, dm = {}, dp = {}, hourlyNames = {};
+  d.sum.forEach(function(s){if(s.rate>0)hourlyNames[s.name]=true;});
   d.days.forEach(function (x) {
     var k = x.name + '|' + Number(x.date.slice(8));
     (by[k] = by[k] || []).push(x);
-    var dd = Number(x.date.slice(8)); dm[dd] = (dm[dd] || 0) + x.min; dp[dd] = (dp[dd] || 0) + x.pay;
+    var dd = Number(x.date.slice(8)); dm[dd] = (dm[dd] || 0) + x.min; dp[dd] = (dp[dd] || 0) + (hourlyNames[x.name] ? Number(x.pay || 0) : 0);
   });
   var isCur = d.ym === d.today.slice(0, 7), td = isCur ? Number(d.today.slice(8)) : 0, W = ['일', '월', '화', '수', '목', '금', '토'];
   var h = '<thead><tr><th class="mn">이름</th>', i;
@@ -314,7 +317,7 @@ function renderMatrix() {
   });
   h += '<tr class="ft"><th class="mn">근무시간 합</th>';
   for (i = 1; i <= nd; i++) h += '<td>' + (dm[i] ? hm(dm[i]) : '') + '</td>';
-  h += '</tr><tr class="ft"><th class="mn">인건비(원)</th>';
+  h += '</tr><tr class="ft"><th class="mn">시급제 인건비(원)</th>';
   for (i = 1; i <= nd; i++) h += '<td>' + (dp[i] ? won(dp[i]) : '') + '</td>';
   h += '</tr></tbody>';
   $('mx').innerHTML = '<table>' + h + '</table>';
@@ -331,31 +334,15 @@ function scrollMx() {
 
 /* ===== 회계사무실 전달용 엑셀 ===== */
 var ACC_START = '2026-11';
-var ACC_MONTHLY = { '홍균': { monthly: 3200000, startMin: 600, endMin: 1260, restWeek: 2.5, otWeek: 12.5 } };
 var ACC_FILE = null;
-function tmin(t) { var p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
-function monthsFrom(a, b) {
-  var r = [], y = Number(a.slice(0, 4)), m = Number(a.slice(5)), ey = Number(b.slice(0, 4)), em = Number(b.slice(5));
-  while (y < ey || (y === ey && m <= em)) { r.push(y + '-' + (m < 10 ? '0' : '') + m); m++; if (m > 12) { m = 1; y++; } }
-  return r;
-}
-function accMonthly(name, d) {
-  var c = ACC_MONTHLY[name]; if (!c) return null;
-  var weeks = 365 / 7 / 12, rate = c.monthly / ((40 + 8 + c.restWeek + c.otWeek * 1.5) * weeks), by = {}, miss = 0;
-  d.days.forEach(function (x) {
-    if (x.name !== name) return;
-    var o = by[x.date] || (by[x.date] = { inM: null, outM: null, open: false });
-    if (x.in) { var v = tmin(x.in); if (o.inM === null || v < o.inM) o.inM = v; }
-    if (x.out) { var w = tmin(x.out); if (o.outM === null || w > o.outM) o.outM = w; }
-    if (x.flag === '근무 중') o.open = true; else if (x.flag) miss++;
-  });
-  var rows = [], late = 0, early = 0;
-  Object.keys(by).sort().forEach(function (dt) {
-    var o = by[dt], l = o.inM !== null ? Math.max(0, o.inM - c.startMin) : 0, e = (o.outM !== null && !o.open) ? Math.max(0, c.endMin - o.outM) : 0;
-    late += l; early += e; if (l || e) rows.push({ date: dt, late: l, early: e });
-  });
-  var ded = Math.round(rate * (late + early) / 60);
-  return { monthly: c.monthly, rate: rate, late: late, early: early, ded: ded, pay: c.monthly - ded, rows: rows, days: Object.keys(by).length, miss: miss };
+function monthsFrom(a,b) { var out=[],y=+a.slice(0,4),m=+a.slice(5); while(y+'-'+(m<10?'0':'')+m<=b){out.push(y+'-'+(m<10?'0':'')+m);if(++m>12){m=1;y++;}}return out; }
+function accMonthly(name,d) { var s=d.sum.find(function(x){return x.name===name;});return s&&s.monthlyPayroll||null; }
+function renderMonthlyPayCards(d) {
+  $('monthlyPayCards').innerHTML=d.sum.filter(function(s){return !s.rate;}).map(function(s){
+    var m=s.monthlyPayroll;
+    if(!m)return '<div class="card small">'+esc(s.name)+' · 월급 설정 없음, 확인 필요</div>';
+    return '<div class="card"><b>'+esc(s.name)+' · 월급 산정</b><div class="small">'+esc(m.assumption)+'</div><div class="row"><span>월급</span><b>'+won(m.monthly)+'원</b></div><div class="row"><span>지각 '+m.late+'분 · 조퇴 '+m.early+'분</span><b>공제 '+won(m.ded)+'원</b></div><div class="row"><span>공제 후 세전 금액</span><b>'+(m.pay===null?'확인 필요':won(m.pay)+'원')+'</b></div><div class="small">각 건별 1~4분 제외, 5분부터 전체 반영 · 제외 '+m.ignored+'분<br>환산시급 '+Number(m.rate).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+'원 · '+esc(m.formula)+'<br>조기·늦은퇴근 기록 '+m.extraMinutes+'분: '+esc(m.extraStatus)+'<br>'+esc(m.status)+(m.provisional?' · 진행 중/누락 기록 중간 집계':'')+' · 실수령액 아님</div></div>';
+  }).join('');
 }
 function xesc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
 function xcol(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
@@ -436,36 +423,36 @@ function accTab(ym, d, isCur) {
   function push(a) { rows.push(a); return rows.length - 1; }
   r = push([[y + '년 ' + mo + '월 직원 급여 (세전 산출)', XS.title]]); merges.push('A1:H1'); heights[r] = 28;
   var td = d.today.slice(5).replace('-', '/');
-  r = push([[isCur ? '※ 이번 달은 진행 중입니다 (' + td + ' 기준). 월 말 이후 다시 만든 파일로 확정해 주세요.' : '마감된 달의 산출 자료입니다. 세금·4대보험 공제 전 금액이며 지급확정 자료가 아닙니다.', isCur ? XS.warn : XS.note]]); merges.push('A2:H2'); heights[r] = 30;
+  r = push([[isCur ? '※ 이번 달은 진행 중입니다 (' + td + ' 기준). 월 말 이후 다시 만든 파일로 확정해 주세요.' : '지난달 산출 자료입니다. 세금·4대보험 및 추가근무 확인 전 금액이며 지급확정 자료가 아닙니다.', isCur ? XS.warn : XS.note]]); merges.push('A2:H2'); heights[r] = 30;
   push([]);
   r = push([['이름', XS.head], ['구분', XS.head], ['시급(원)', XS.head], ['근무일수', XS.head], ['근무시간', XS.head], ['근무시간(시간)', XS.head], ['세전 급여(원)', XS.head], ['비고', XS.head]]); heights[r] = 30;
   var totMin = 0, totPay = 0, notes = [], mon = [];
   d.sum.forEach(function (s) {
-    var m = accMonthly(s.name, d), pay = s.pay, kind = '시급제', rate = s.rate, note = '';
-    if (!s.rate) { kind = '월급제'; if (m) { pay = m.pay; rate = null; mon.push({ name: s.name, m: m }); note = '월급 ' + won(m.monthly) + '원 − 지각·조퇴 공제 ' + won(m.ded) + '원' + (m.miss ? ' · 퇴근 누락 ' + m.miss + '건 확인 필요' : ''); } else { pay = 0; note = '월급 정보 없음, 확인 필요'; } }
+    var m = accMonthly(s.name, d), pay = s.pay, kind = '시급제', rate = s.rate, note = ''; 
+    if (!s.rate) { kind = '월급제'; if (m) { pay = m.pay; rate = null; mon.push({ name: s.name, m: m }); note = '월급 ' + won(m.monthly) + '원 − 공제 ' + won(m.ded) + '원 · 5분 미만 제외 · 세금/보험/추가근무 확인 전' + (m.miss ? ' · 누락 '+m.miss+'건' : '') + (m.open ? ' · 근무 중 '+m.open+'건' : ''); } else { pay = null; note = '월급 정보 없음, 합계 제외·확인 필요'; } }
     else if (s.issues) note = '퇴근/출근 누락 ' + s.issues + '건 확인 필요';
     if (!s.active) note = (note ? note + ' · ' : '') + '퇴사';
     totMin += s.min; totPay += pay;
-    push([[s.name, XS.txt], [kind, XS.ctr], rate == null ? ['', XS.num] : [rate, XS.num], [s.days, XS.num], [Math.floor(s.min / 60) + '시간 ' + (s.min % 60) + '분', XS.txt], [Math.round(s.min / 60 * 100) / 100, XS.dec], [pay, XS.num], [note, XS.txt]]);
+    push([[s.name, XS.txt], [kind, XS.ctr], rate == null ? ['', XS.num] : [rate, XS.num], [s.days, XS.num], [Math.floor(s.min / 60) + '시간 ' + (s.min % 60) + '분', XS.txt], [Math.round(s.min / 60 * 100) / 100, XS.dec], [pay == null ? '확인 필요' : pay, XS.num], [note, XS.txt]]);
     s._pay = pay;
   });
   push([['합계', XS.ttxt], ['', XS.ttxt], ['', XS.ttxt], ['', XS.ttxt], [Math.floor(totMin / 60) + '시간 ' + (totMin % 60) + '분', XS.ttxt], [Math.round(totMin / 60 * 100) / 100, XS.tdec], [totPay, XS.tnum], ['', XS.ttxt]]);
   push([]);
-  r = push([['시급제: 시간×시급을 하루 단위로 1,000원 단위 내림 · 주휴수당과 연장·휴일 가산수당은 포함되지 않았습니다(회계사무실 검토 후 확정).', XS.note]]); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 28;
+  r = push([['시급제: 등록 시급(주휴 포함으로 정한 금액) 및 적용일 이력, 기존 일급 절사 유지. 추가 주휴·연장/휴일 가산은 별도 미계산. 계약과 임금 기준은 회계사무실 검토 후 확정.', XS.note]]); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 28;
   mon.forEach(function (o) {
     var m = o.m;
     push([]);
     r = push([[o.name + ' 월급 산정 및 지각·조퇴', XS.sec]]); breaks.push(r); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 24;
-    [['월급(원)', m.monthly, XS.num], ['환산시급(원)', Math.round(m.rate * 100) / 100, XS.rate], ['지각 합계(분)', m.late, XS.num], ['조퇴 합계(분)', m.early, XS.num], ['무급 합계(분)', m.late + m.early, XS.num], ['공제액(원)', m.ded, XS.num], ['세전 급여(원)', m.pay, XS.tnum]].forEach(function (kv) {
+    [['기본·유급휴게(원)', m.base, XS.num], ['주휴수당(원)', m.holiday, XS.num], ['약정 초과시간분·1배(원)', m.extra, XS.num], ['월급(원)', m.monthly, XS.num], ['환산시급(원)', Math.round(m.rate * 100) / 100, XS.rate], ['지각 합계(분)', m.late, XS.num], ['조퇴 합계(분)', m.early, XS.num], ['공제대상 합계(분)', m.late + m.early, XS.num], ['공제액(원)', m.ded, XS.num], ['세전 산출액(원)', m.pay == null ? '확인 필요' : m.pay, XS.tnum]].forEach(function (kv) {
       var rr = push([[kv[0], kv[2] === XS.tnum ? XS.ttxt : XS.txt], ['', kv[2] === XS.tnum ? XS.ttxt : XS.txt], [kv[1], kv[2]]]); merges.push('A' + (rr + 1) + ':B' + (rr + 1));
     });
-    r = push([['계산: 월급 ÷ [(40+8+유급휴게 2.5+연장 12.5×1.5)시간 × 월평균 4.345주] = 환산시급. 10:00 이후 출근은 지각, 21:00 이전 퇴근은 조퇴로 보고 조기출근·늦은퇴근으로 상쇄하지 않음. 지각·조퇴 시간만 시급 1배로 공제.', XS.note]]); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 40;
+    r = push([['계산은 인증된 서버의 월급 규칙을 사용. 5인 미만 가정·가산 없이 1배. 지각·조퇴는 각 건별 1~4분 제외, 정확히 5분부터 전체 반영. 조기·늦은퇴근은 자동 상계하지 않음. 세금·보험·추가근무 미확정.', XS.note]]); merges.push('A' + (r + 1) + ':H' + (r + 1)); heights[r] = 40;
     push([]);
-    r = push([['지각·조퇴한 날', XS.sec]]); heights[r] = 22;
-    r = push([['날짜', XS.head], ['지각(분)', XS.head], ['조퇴(분)', XS.head], ['합계(분)', XS.head]]); heights[r] = 24;
-    if (!m.rows.length) { var e0 = push([['지각·조퇴 없음', XS.ctr], ['', XS.ctr], ['', XS.ctr], ['', XS.ctr]]); merges.push('A' + (e0 + 1) + ':D' + (e0 + 1)); }
-    m.rows.forEach(function (x) { push([[x.date, XS.ctr], [x.late, XS.num], [x.early, XS.num], [x.late + x.early, XS.num]]); });
-    if (m.rows.length) push([['합계', XS.ttxt], [m.late, XS.tnum], [m.early, XS.tnum], [m.late + m.early, XS.tnum]]);
+    r = push([['월급제 근태 공제 내역 (5분 미만 제외 반영)', XS.sec]]); heights[r] = 22;
+    r = push([['날짜', XS.head], ['지각(분)', XS.head], ['조퇴(분)', XS.head], ['합계(분)', XS.head], ['제외(분)', XS.head], ['추가시간(분)', XS.head], ['확인 상태', XS.head]]); heights[r] = 24;
+    if (!m.rows.length) { var e0 = push([['기록 없음·급여 확인 필요', XS.ctr], ['', XS.ctr], ['', XS.ctr], ['', XS.ctr]]); merges.push('A' + (e0 + 1) + ':D' + (e0 + 1)); }
+    m.rows.forEach(function (x) { push([[x.date, XS.ctr], [x.late, XS.num], [x.early, XS.num], [x.late + x.early, XS.num], [x.ignored, XS.num], [x.extraIn + x.extraOut, XS.num], [x.extraIn || x.extraOut ? '실제 근무 미확인' : x.open ? '근무 중' : x.incomplete ? '누락 확인' : '', XS.txt]]); });
+    if (m.rows.length) push([['합계', XS.ttxt], [m.late, XS.tnum], [m.early, XS.tnum], [m.late + m.early, XS.tnum], [m.ignored, XS.tnum], [m.extraMinutes, XS.tnum], [m.extraStatus, XS.txt]]);
   });
   return { name: ym, cols: [12, 10, 13, 10, 16, 15, 17, 44], rows: rows, merges: merges, heights: heights, breaks: breaks, total: totPay, totalMin: totMin, people: d.sum.length, hasMonthly: mon.length > 0 };
 }
@@ -473,13 +460,13 @@ function buildAcc(ms, res, today) {
   var tabs = ms.map(function (m) { return accTab(m, res[m], m === today.slice(0, 7)); });
   var sum = { name: '누적요약', cols: [14, 10, 18, 20, 12, 40], rows: [], merges: ['A1:F1', 'A2:F2'], heights: { 0: 28, 1: 30 }, first: true }, rows = sum.rows;
   rows.push([['한다솥 경주점 월별 급여 누적', XS.title]]);
-  rows.push([['매달 새 탭이 추가되는 회계사무실 전달용 파일입니다. 직원 개인정보와 출퇴근 기록은 넣지 않았고, 홍균은 지각·조퇴한 날만 월 탭에 적었습니다. 세전 산출액이며 지급확정 자료가 아닙니다.', XS.note]]);
+  rows.push([['매달 새 탭이 추가되는 회계사무실 전달용 파일입니다. 직원 개인정보와 출퇴근 기록은 넣지 않았고, 월급제 공제·제외·추가시간 확인 내역을 월 탭에 적었습니다. 세전 산출액이며 지급확정 자료가 아닙니다.', XS.note]]);
   rows.push([]);
   rows.push([['월', XS.head], ['인원', XS.head], ['총 근무시간(시간)', XS.head], ['세전 급여 합계(원)', XS.head], ['상태', XS.head], ['비고', XS.head]]);
   rows[3].heights = 0; sum.heights[3] = 30;
   var tot = 0;
-  tabs.forEach(function (t, i) { var cur = ms[i] === today.slice(0, 7); tot += cur ? 0 : t.total; rows.push([[t.name, XS.ctr], [t.people, XS.num], [Math.round(t.totalMin / 60 * 100) / 100, XS.dec], [t.total, XS.num], [cur ? '진행 중' : '마감', XS.ctr], [cur ? today.slice(5).replace('-', '/') + ' 기준 중간 집계' : '', XS.txt]]); });
-  rows.push([['마감 월 누계', XS.ttxt], ['', XS.ttxt], ['', XS.ttxt], [tot, XS.tnum], ['', XS.ttxt], ['', XS.ttxt]]);
+  tabs.forEach(function (t, i) { var cur = ms[i] === today.slice(0, 7); tot += cur ? 0 : t.total; rows.push([[t.name, XS.ctr], [t.people, XS.num], [Math.round(t.totalMin / 60 * 100) / 100, XS.dec], [t.total, XS.num], [cur ? '진행 중' : '검토용', XS.ctr], [cur ? today.slice(5).replace('-', '/') + ' 기준 중간 집계' : '', XS.txt]]); });
+  rows.push([['지난달까지 누계', XS.ttxt], ['', XS.ttxt], ['', XS.ttxt], [tot, XS.tnum], ['', XS.ttxt], ['', XS.ttxt]]);
   return [sum].concat(tabs);
 }
 function accOpen() {
@@ -489,6 +476,7 @@ function accOpen() {
   msg('모든 달 자료를 불러와 엑셀을 만드는 중이에요 (' + ms.length + '개월, 몇 초 걸려요)...');
   ms.forEach(function (m) {
     run('adminData', [PW, m], function (d) {
+      if(d.payrollVersion !== 'v7') { msg('서버 급여 버전이 달라 내보내기를 중지했어요.',true); return; }
       res[m] = d; left--;
       if (left > 0) return;
       try {
@@ -536,8 +524,8 @@ $('mPrev').onclick = function () { shiftMonth(-1); };
 $('lPrev').onclick = function () { shiftMonth(-1); };
 $('lNext').onclick = function () { shiftMonth(1); };
 $('mNext').onclick = function () { shiftMonth(1); };
-$('bXlsx').onclick = function () { msg('엑셀 파일 만드는 중...'); run('adminMonthSheet', [PW, YM], function (r) { msg('다운로드를 시작해요. 안 열리면 구글 시트에서 정산 탭을 확인하세요.'); window.open(r.xlsx, '_blank'); }); };
-$('bSheet').onclick = function () { msg('정산표 만드는 중...'); run('adminMonthSheet', [PW, YM], function (r) { msg('구글 시트에 정산_' + YM + ' 탭을 만들었어요.'); window.open(r.url, '_blank'); }); };
+$('bXlsx').onclick = function () { if(!D||D.payrollVersion!=='v7')return; var sh=accTab(D.ym,D,D.ym===D.today.slice(0,7)); ACC_FILE={blob:xlsxBlob([sh]),name:'한다솥경주점_'+D.ym+'_급여정산_v7.xlsx'};accDownload();msg('현재 월의 같은 급여 기준으로 엑셀을 저장했어요.'); };
+$('bSheet').onclick = function () { msg('정산표 만드는 중...'); run('adminMonthSheet', [PW, YM], function (r) { msg('구글 시트에 '+r.title+' 탭을 만들었어요. 기존 정산표는 보존됩니다.'); window.open(r.url, '_blank'); }); };
 $('bAdd').onclick = function () {
   var n = $('rName').value, ty = $('rType').value, dt = $('rDate').value, tm = $('rTime').value;
   if (!n || !dt || !tm) { msg('이름, 날짜, 시간을 모두 넣어주세요.', true); return; }
