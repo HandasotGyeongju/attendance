@@ -100,6 +100,7 @@ input:focus,select:focus{outline:none;border-color:#B4501E}
   <div class="spacer"></div>
   <button class="btn pri" id="bIn" disabled>출근하기</button>
   <button class="btn out" id="bOut" disabled>퇴근하기</button>
+  <div style="display:flex;gap:10px"><button class="btn out" id="bAway" disabled>외출하기</button><button class="btn out" id="bBack" disabled>복귀하기</button></div>
   <button class="link" id="bRetry">위치 다시 확인</button>
   <button class="link" id="bMy">내 근무기록 보기</button>
 </div>
@@ -122,6 +123,7 @@ input:focus,select:focus{outline:none;border-color:#B4501E}
   <div class="card">
     <div class="row"><span class="k">오늘 출근</span><span class="v" id="dIn">-</span></div>
     <div class="row"><span class="k">오늘 퇴근</span><span class="v" id="dOut">-</span></div>
+    <div class="row hide" id="dAwayRow"><span class="k">오늘 외출</span><span class="v" id="dAway">-</span></div>
   </div>
   <div class="card">
     <div class="row"><span class="k" id="dMonLbl">이번 달 근무일</span><span class="v" id="dDays">-</span></div>
@@ -179,7 +181,7 @@ function showMsg(t, err) { $('msg').textContent = t || ''; $('msg').className = 
 function setChip(cls, t) { $('gps').className = 'chip ' + cls; $('gpsTxt').textContent = t; }
 function updateButtons() {
   var ok = !!S.pos && S.dist !== null && S.dist <= S.radius && !S.busy;
-  $('bIn').disabled = !ok; $('bOut').disabled = !ok;
+  $('bIn').disabled = !ok; $('bOut').disabled = !ok; $('bAway').disabled = !ok; $('bBack').disabled = !ok;
 }
 function update() {
   if (!S.pos || S.lat === null) return;
@@ -224,9 +226,10 @@ function send(type) {
 function showDone(r) {
   $('dTitle').textContent = r.dup ? '이미 기록됐어요' : r.type + ' 완료';
   $('doneIcon').className = 'done' + (r.dup ? ' warn' : '');
-  $('dSub').textContent = r.dup ? r.msg : (r.name + '님, ' + r.time + ' ' + (r.type === '출근' ? '출근했어요. 오늘도 수고 많으세요' : '퇴근했어요. 오늘도 고생 많으셨어요'));
+  $('dSub').textContent = r.dup ? r.msg : (r.name + '님, ' + r.time + ' ' + ({ '출근': '출근했어요. 오늘도 수고 많으세요', '퇴근': '퇴근했어요. 오늘도 고생 많으셨어요', '외출': '외출했어요. 돌아오면 꼭 [복귀하기]를 눌러주세요', '복귀': '복귀했어요. 다시 힘내세요' }[r.type] || ''));
   $('dIn').textContent = r.todayIn || '-';
   $('dOut').textContent = r.todayOut || '-';
+  $('dAway').textContent = r.todayAway || ''; $('dAwayRow').className = 'row' + (r.todayAway ? '' : ' hide');
   $('dMonLbl').textContent = r.month + '월 근무일'; $('dMonLbl2').textContent = r.month + '월 근무시간';
   $('dDays').textContent = r.monthDays + '일';
   $('dMin').textContent = hm(r.monthMin);
@@ -234,12 +237,17 @@ function showDone(r) {
   var txt = '';
   if (n.indexOf('출근 기록 없음') >= 0) txt += '오늘 출근 기록이 없어요. 사장님께 출근 시간을 알려주세요. ';
   if (n.indexOf('이전 퇴근 누락') >= 0) txt += '지난번 퇴근 기록이 없어요. 사장님께 퇴근 시간을 알려주세요. ';
+  if (n.indexOf('이전 복귀 누락') >= 0) txt += '지난 외출의 복귀 기록이 없어요. 사장님께 복귀 시간을 알려주세요. ';
+  else if (n.indexOf('복귀 누락') >= 0) txt += '퇴근 전에 복귀 기록이 없어요. 사장님께 복귀 시간을 알려주세요. ';
+  if (n.indexOf('외출 기록 없음') >= 0) txt += '외출 기록이 없어요. 사장님께 외출 시간을 알려주세요. ';
   if (n.indexOf('다른 기기') >= 0) txt += '처음 등록한 휴대폰과 다른 기기라서 사장님 화면에 표시돼요.';
   $('dNote').textContent = txt; $('dNote').className = 'note' + (txt ? '' : ' hide');
   $('main').className = 'wrap hide'; $('donePage').className = 'wrap';
 }
 $('bIn').onclick = function () { send('출근'); };
 $('bOut').onclick = function () { send('퇴근'); };
+$('bAway').onclick = function () { send('외출'); };
+$('bBack').onclick = function () { send('복귀'); };
 $('bRetry').onclick = function () { showMsg(''); startGps(); };
 $('bOk').onclick = function () { $('donePage').className = 'wrap hide'; $('main').className = 'wrap'; if (!$('remember').checked) $('pin').value = ''; };
 $('pin').oninput = function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); };
@@ -297,7 +305,7 @@ function loadMy(ym) {
       var dt = new Date(x.date + 'T00:00:00');
       var lbl = (dt.getMonth() + 1) + '/' + dt.getDate() + ' (' + DAYS[dt.getDay()] + ')';
       var tag = x.flag ? '<span class="tag' + (x.flag === '근무 중' ? ' g' : '') + '">' + x.flag + '</span>' : '';
-      return '<div class="rec"><div><div class="d">' + lbl + tag + '</div><div class="t">' + (x.in || '?') + ' - ' + (x.out || '?') + '</div></div><div class="d">' + (x.min ? hm(x.min) : '') + '</div></div>';
+      return '<div class="rec"><div><div class="d">' + lbl + tag + '</div><div class="t">' + (x.in || '?') + ' - ' + (x.out || '?') + (x.away ? ' · 외출 ' + x.away + '분' : '') + '</div></div><div class="d">' + (x.min ? hm(x.min) : '') + '</div></div>';
     }).join('') : '<div class="rec"><div class="t">이 달 기록이 없어요</div></div>';
   }).withFailureHandler(function (e) {
     $('myPrev').disabled = false;

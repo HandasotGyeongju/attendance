@@ -96,7 +96,7 @@ tr.sum td{font-weight:700;border:0}
 .mx td.tdy,.mx th.tdy{background:#FFF4E6}.mx thead th.tdy{background:#FFE9CC}
 .mx .sg{line-height:1.35}.mx .sg+.sg{border-top:1px dashed #E8E1D8;margin-top:3px;padding-top:3px}
 .mx .sg b{display:block;font-weight:600;color:#1d1b19}.mx .sg i{display:block;font-style:normal;color:#8a837b}
-.mx .sg i.g{color:#1E7A46;font-weight:700}.mx .sg i.o,.mx .sg b.o{color:#B25E09;font-weight:700}
+.mx .sg u{display:block;text-decoration:none;font-size:10px;color:#6f675f;margin-top:2px}.mx .sg u.o{color:#B25E09;font-weight:700}.mx .sg i.g{color:#1E7A46;font-weight:700}.mx .sg i.o,.mx .sg b.o{color:#B25E09;font-weight:700}
 .mx tr.ft td,.mx tr.ft th.mn{background:#FBF8F3;font-weight:600;color:#5f5850}
 .mx tr.ft th.mn{font-size:12px;font-weight:700}
 
@@ -149,7 +149,7 @@ a{color:#B4501E}
     <div class="card">
       <div class="grid2">
         <div><div class="flabel">이름</div><select id="rName"></select></div>
-        <div><div class="flabel">구분</div><select id="rType"><option>출근</option><option>퇴근</option></select></div>
+        <div><div class="flabel">구분</div><select id="rType"><option>출근</option><option>퇴근</option><option>외출</option><option>복귀</option></select></div>
         <div><div class="flabel">날짜</div><input type="date" id="rDate"></div>
         <div><div class="flabel">시간</div><input type="time" id="rTime"></div>
       </div>
@@ -228,7 +228,7 @@ function render() {
   renderMonthlyPayCards(d);
   $('payNote').textContent = '시급제: 등록 시급 및 적용일 이력 기준' + (d.payUnit > 0 ? ' · 하루 급여 '+won(d.payUnit)+'원 단위 내림' : '') + ' · 주휴 포함 시급으로 정한 금액이며 추가 주휴/연장·휴일 가산은 별도 계산하지 않음. 월급제는 아래 기준 적용. 세금·보험 전 자료. 합계에서 금액 미확정 직원은 제외.';
   $('dayTbl').innerHTML = '<tr><th>날짜</th><th>이름</th><th>출퇴근</th><th class="r">시간</th><th class="r">급여</th></tr>' + (d.days.slice().reverse().map(function (x) {
-    return '<tr><td>' + x.date.slice(5).replace('-', '/') + '</td><td>' + esc(x.name) + '</td><td>' + (x.in || '?') + ' - ' + (x.out || '?') + (x.flag ? ' <span class="tag ' + (x.flag === '근무 중' ? 't-g' : 't-o') + '">' + esc(x.flag) + '</span>' : '') + '</td><td class="r">' + (x.min ? hm(x.min) : '') + '</td><td class="r">' + ((d.sum.find(function(s){return s.name===x.name;})||{}).rate ? (x.pay ? won(x.pay) : '') : '월급 포함') + '</td></tr>';
+    return '<tr><td>' + x.date.slice(5).replace('-', '/') + '</td><td>' + esc(x.name) + '</td><td>' + (x.in || '?') + ' - ' + (x.out || '?') + (x.flag ? ' <span class="tag ' + (x.flag === '근무 중' ? 't-g' : 't-o') + '">' + esc(x.flag) + '</span>' : '') + (x.awayList || x.awayFrom ? ' <span class="tag t-n">외출 ' + esc((x.awayList || '') + (x.awayFrom ? ' ' + x.awayFrom + '~' : '')) + '</span>' : '') + (x.awayFlag ? ' <span class="tag t-o">' + esc(x.awayFlag) + '</span>' : '') + '</td><td class="r">' + (x.min ? hm(x.min) : '') + '</td><td class="r">' + ((d.sum.find(function(s){return s.name===x.name;})||{}).rate ? (x.pay ? won(x.pay) : '') : '월급 포함') + '</td></tr>';
   }).join('') || '<tr><td colspan="5" class="small">이 달 기록이 없어요</td></tr>');
 
   var sel = $('rName'), keep = sel.value;
@@ -257,7 +257,8 @@ function todayAgg() {
     else if (x.in && x.flag === '근무 중') {
       var hh = x.in.length < 5 ? '0' + x.in : x.in;
       var st = new Date(d.today + 'T' + hh + ':00+09:00').getTime();
-      var m = Math.max(0, Math.floor((now - st) / 60000)), p = m / 60 * (rate[x.name] || 0);
+      var aw = 0; if (d.awayDeduct) { aw = x.away || 0; if (x.awayFrom) { var ah = x.awayFrom.length < 5 ? '0' + x.awayFrom : x.awayFrom; aw += Math.max(0, Math.floor((now - new Date(d.today + 'T' + ah + ':00+09:00').getTime()) / 60000)); } }
+      var m = Math.max(0, Math.floor((now - st) / 60000) - aw), p = m / 60 * (rate[x.name] || 0);
       o.min += m; o.open = true; o.pay += unit > 0 ? Math.floor(p / unit + 1e-9) * unit : Math.round(p);
     } else o.bad = true;
   });
@@ -270,8 +271,8 @@ function renderToday() {
   $('todayLbl').textContent = (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + ['일', '월', '화', '수', '목', '금', '토'][t.getDay()] + '요일';
   d.sum.forEach(function (s) { if (s.active && !s.rate) monthly.push(s.name); });
   $('todayList').innerHTML = d.todayList.map(function (e) {
-    if (c[e.status] !== undefined) c[e.status]++;
-    var tm = e.in ? (e.in + (e.out ? ' - ' + e.out : ' 출근')) : '아직 기록 없음';
+    var st0 = e.status === '외출 중' ? '근무 중' : e.status; if (c[st0] !== undefined) c[st0]++;
+    var tm = e.in ? (e.in + (e.out ? ' - ' + e.out : ' 출근') + (e.away ? ' · 외출 ' + e.away : '')) : '아직 기록 없음';
     var a = A.by[e.name], r = A.rate[e.name] || 0, sub = '';
     if (a) {
       mins += a.min;
@@ -309,7 +310,9 @@ function renderMatrix() {
       segs.forEach(function (x) {
         var inT = x.in ? '<b>' + x.in + '</b>' : '<b class="o">?</b>';
         var outT = x.out ? '<i>' + x.out + '</i>' : (x.flag === '근무 중' ? '<i class="g">근무중</i>' : '<i class="o">?</i>');
-        cell += '<div class="sg">' + inT + outT + '</div>';
+        var awT = (x.awayList || x.awayFrom) ? '<u>외출 ' + esc((x.awayList || '') + (x.awayFrom ? ' ' + x.awayFrom + '~' : '')) + '</u>' : '';
+        if (x.awayFlag) awT += '<u class="o">' + esc(x.awayFlag) + '</u>';
+        cell += '<div class="sg">' + inT + outT + awT + '</div>';
       });
       h += '<td class="' + (i === td ? 'tdy' : '') + '">' + cell + '</td>';
     }
@@ -322,7 +325,7 @@ function renderMatrix() {
   h += '</tr></tbody>';
   $('mx').innerHTML = '<table>' + h + '</table>';
   var mon = d.sum.filter(function (s) { return s.active && !s.rate; }).map(function (s) { return s.name; });
-  $('mxNote').textContent = '한 줄이 직원 1명이에요. 칸의 위는 출근, 아래는 퇴근 시각이고 옆으로 밀면 날짜가 넘어가요. 주황색 ?는 빠진 기록이에요.' + (mon.length ? ' 인건비 합계에서 월급제(' + mon.join(', ') + ')는 제외했어요.' : '');
+  $('mxNote').textContent = '한 줄이 직원 1명이에요. 칸의 위는 출근, 아래는 퇴근 시각이고 옆으로 밀면 날짜가 넘어가요. 주황색 ?는 빠진 기록이에요. 작은 글씨는 외출 시간이에요.' + (mon.length ? ' 인건비 합계에서 월급제(' + mon.join(', ') + ')는 제외했어요.' : '');
   scrollMx();
 }
 function scrollMx() {
