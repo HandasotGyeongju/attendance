@@ -13,7 +13,7 @@
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbwwgpc87Lo6oVZkRpbX4N-16GcszBXR5jFgYRejQOiG2AAEyucEltR1vKKDvf5UUuMQ/exec';
-  var NAMES=['getInit','clock','consent','myRecords','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet'];
+  var NAMES=['getInit','clock','consent','myRecords','adminLogin','adminData','adminAddRecord','adminSetLocation','adminSetRadius','adminMonthSheet','adminTidySheets'];
   function Runner(s,f){this._s=s;this._f=f;}
   Runner.prototype.withSuccessHandler=function(s){return new Runner(s,this._f);};
   Runner.prototype.withFailureHandler=function(f){return new Runner(this._s,f);};
@@ -54,6 +54,12 @@ input:focus,select:focus{outline:none;border-color:#B4501E}
 .row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;font-variant-numeric:tabular-nums}
 .row .k{color:#8a837b}.row .v{font-weight:600}
 .hide{display:none!important}
+.ovl{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(29,27,25,.5);z-index:200;display:flex;align-items:center;justify-content:center;padding:24px}
+.ovl .box{background:#fff;border-radius:20px;padding:26px 20px 18px;width:100%;max-width:340px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.ovl .ic{width:60px;height:60px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;background:#E7F4EC;color:#1E7A46}
+.ovl .ic.err{background:#FCE9E7;color:#B42318}
+.ovl .bt{font-size:20px;font-weight:700;margin-top:14px}
+.ovl .bs{font-size:15px;color:#5f5850;margin-top:10px;line-height:1.7;white-space:pre-line}
 .spacer{flex:1;min-height:16px}
 .small{font-size:12px;color:#8a837b;line-height:1.5}
 
@@ -109,6 +115,7 @@ a{color:#B4501E}
   <div class="msg" id="lmsg"></div>
   <button class="btn pri" id="bLogin">들어가기</button>
 </div>
+<div class="ovl hide" id="ovl"><div class="box"><div class="ic" id="ovlIc">✓</div><div class="bt" id="ovlT"></div><div class="bs" id="ovlS"></div><button class="btn pri" id="ovlOk">확인</button></div></div>
 <div class="wrap hide" id="app">
   <div class="brand" id="aStore">한다솥 경주점 · 관리자</div>
   <div class="tabs">
@@ -154,6 +161,7 @@ a{color:#B4501E}
         <div><div class="flabel">시간</div><input type="time" id="rTime"></div>
       </div>
       <button class="btn pri" id="bAdd">기록 추가</button>
+      <div class="small" style="margin-top:8px"><a id="viewLink" target="_blank">이 달 기록을 구글 시트 월별 시트로 보기</a></div>
       <div class="small" style="margin-top:8px">잘못 찍힌 기록 삭제나 시간 수정은 <a id="sheetLink" target="_blank">구글 시트</a>의 출퇴근기록 탭에서 직접 고치면 돼요.</div>
     </div>
     <div class="sec">최근 찍힌 기록 (최대 40건 · 비고 확인용)</div>
@@ -178,6 +186,9 @@ a{color:#B4501E}
     <div class="small" style="margin-top:6px">직원이 처음 앱을 열 때 동의하면 자동으로 기록돼요. 전체 이력은 구글 시트의 동의기록 탭에 남아요. 철회 요청이 오면 직원 탭의 위치정보 동의(H) 칸을 지우면 돼요.</div>
     <div class="sec">직원 · 비밀번호</div>
     <div class="card small">직원 추가, PIN 변경, 퇴사 처리(사용 칸에 X), 관리자 비밀번호 변경은 <a id="sheetLink2" target="_blank">구글 시트</a>의 직원 / 설정 탭에서 하면 돼요. 바꾸면 바로 반영돼요.</div>
+    <div class="sec">구글 시트 정리</div>
+    <div class="card small">구글 시트에 월별 기록 시트(기록_2026-12처럼)를 만들고, 정산 시트를 맨 앞, 보험·참고용 시트를 맨 뒤로 보냅니다. 기록은 지우지 않아요. 새 달이 되면 자동으로 만들어지고, 안 보이면 이 버튼을 누르세요.
+      <button class="btn out" id="bTidy">구글 시트 월별 정리하기</button></div>
     <button class="link" id="bLogout">로그아웃</button>
   </div>
 </div>
@@ -187,6 +198,7 @@ function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function won(n) { return Number(n || 0).toLocaleString('ko-KR'); }
 function hm(m) { return Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + (m % 60); }
+function modal(ok, title, sub) { $('ovlIc').textContent = ok ? '✓' : '!'; $('ovlIc').className = 'ic' + (ok ? '' : ' err'); $('ovlT').textContent = title; $('ovlS').textContent = sub || ''; $('ovl').className = 'ovl'; }
 function msg(t, err) { $('amsg').textContent = t || ''; $('amsg').className = 'msg' + (err ? ' err' : ''); }
 function run(fn, args, ok) {
   var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) {
@@ -238,7 +250,7 @@ function render() {
   $('recTbl').innerHTML = '<tr><th>날짜</th><th>시간</th><th>이름</th><th>구분</th><th>비고</th></tr>' + (d.recent.map(function (l) {
     return '<tr><td>' + l.date + '</td><td>' + l.time + '</td><td>' + esc(l.name) + '</td><td>' + l.type + '</td><td class="small">' + esc(l.note) + '</td></tr>';
   }).join('') || '<tr><td colspan="5" class="small">아직 기록이 없어요</td></tr>');
-  $('sheetLink').href = d.sheetUrl; $('sheetLink2').href = d.sheetUrl;
+  $('sheetLink').href = d.sheetUrl; $('viewLink').href = d.sheetUrl.replace(/#.*$/, '') + (d.viewGid !== '' ? '#gid=' + d.viewGid : ''); $('sheetLink2').href = d.sheetUrl;
   $('locTxt').textContent = Number(d.lat).toFixed(6) + ', ' + Number(d.lng).toFixed(6);
   $('consentList').innerHTML = (d.consents || []).map(function (x) {
     return '<div class="emp"><div><div class="nm">' + esc(x.name) + '</div><div class="tm">' + (x.when ? esc(x.when) + ' 동의' : '아직 동의하지 않음') + '</div></div><span class="tag ' + (x.when ? 't-g' : 't-r') + '">' + (x.when ? '동의' : '미동의') + '</span></div>';
@@ -529,10 +541,29 @@ $('lNext').onclick = function () { shiftMonth(1); };
 $('mNext').onclick = function () { shiftMonth(1); };
 $('bXlsx').onclick = function () { if(!D||D.payrollVersion!=='v7')return; var sh=accTab(D.ym,D,D.ym===D.today.slice(0,7)); ACC_FILE={blob:xlsxBlob([sh]),name:'한다솥경주점_'+D.ym+'_급여정산_v7.xlsx'};accDownload();msg('현재 월의 같은 급여 기준으로 엑셀을 저장했어요.'); };
 $('bSheet').onclick = function () { msg('정산표 만드는 중...'); run('adminMonthSheet', [PW, YM], function (r) { msg('구글 시트에 '+r.title+' 탭을 만들었어요. 기존 정산표는 보존됩니다.'); window.open(r.url, '_blank'); }); };
+$('ovlOk').onclick = function () { $('ovl').className = 'ovl hide'; };
 $('bAdd').onclick = function () {
+  var b = $('bAdd'); if (b.disabled) return;
   var n = $('rName').value, ty = $('rType').value, dt = $('rDate').value, tm = $('rTime').value;
-  if (!n || !dt || !tm) { msg('이름, 날짜, 시간을 모두 넣어주세요.', true); return; }
-  run('adminAddRecord', [PW, n, dt, tm, ty], function () { msg(n + ' ' + dt + ' ' + tm + ' ' + ty + ' 기록을 추가했어요.'); load(); });
+  if (!n || !dt || !tm) { modal(false, '입력이 덜 됐어요', '이름, 날짜, 시간을 모두 넣어 주세요.'); return; }
+  b.disabled = true; b.textContent = '저장 중... 잠시만요';
+  google.script.run.withSuccessHandler(function () {
+    b.disabled = false; b.textContent = '기록 추가'; $('rTime').value = '';
+    modal(true, '기록을 저장했어요', n + ' · ' + ty + '\n' + dt + ' ' + tm + '\n같은 기록을 또 누르지 않아도 돼요. 아래 표에서 확인할 수 있어요.');
+    load();
+  }).withFailureHandler(function (e) {
+    b.disabled = false; b.textContent = '기록 추가';
+    var m = e && e.message ? e.message : String(e);
+    if (m.indexOf('비밀번호') >= 0) { logout(); $('lmsg').textContent = m; $('lmsg').className = 'msg err'; return; }
+    modal(false, '저장하지 못했어요', m);
+  }).adminAddRecord(PW, n, dt, tm, ty);
+};
+$('bTidy').onclick = function () {
+  var b = $('bTidy'); if (b.disabled) return; b.disabled = true; b.textContent = '정리 중... 잠시만요';
+  google.script.run.withSuccessHandler(function (r) {
+    b.disabled = false; b.textContent = '구글 시트 월별 정리하기';
+    modal(true, '시트를 정리했어요', '월별 기록 시트: ' + r.months.join(', ') + '\n정산 시트가 맨 앞으로 왔어요.'); load(true);
+  }).withFailureHandler(function (e) { b.disabled = false; b.textContent = '구글 시트 월별 정리하기'; modal(false, '정리하지 못했어요', e && e.message ? e.message : String(e)); }).adminTidySheets(PW);
 };
 $('bLoc').onclick = function () {
   if (!MYPOS) { msg('아직 내 위치를 못 가져왔어요. 잠시 후 다시 눌러주세요.', true); return; }
